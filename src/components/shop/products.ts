@@ -15,7 +15,7 @@ export type ProductConfiguration = {
   keyring: { hole: string; front: KeyringLettering; back: KeyringLettering & { text: string }; symbols?: readonly KeyringSymbolDraft[] };
 };
 
-// Palette dimostrativa: non rappresenta ancora la disponibilità dei filamenti.
+// Palette dimostrativa di e-disk.
 export const SHOP_COLORS = [
   { name: "Verde Evolve", hex: "#72C94F" },
   { name: "Acid lime", hex: "#C1FF00" },
@@ -49,24 +49,35 @@ export const SHOP_COLORS = [
   { name: "Biscotto", hex: "#BE9368" },
 ] as const;
 
-// Selezione dedicata a e-linker: neutri e colori da prodotto, senza accenti fluo.
-export const LINKER_COLORS = [
-  { name: "Ghiaccio", hex: "#E9F0ED" },
-  { name: "Bianco latte", hex: "#F5F1E8" },
-  { name: "Grigio perla", hex: "#BAC3BF" },
-  { name: "Titanio", hex: "#829BA3" },
-  { name: "Grafite", hex: "#49504E" },
-  { name: "Ardesia", hex: "#263C42" },
-  { name: "Nero", hex: "#171B19" },
-  { name: "Blu notte", hex: "#202D5A" },
-  { name: "Petrolio", hex: "#2C7A62" },
-  { name: "Foresta", hex: "#114928" },
-  { name: "Salvia", hex: "#578B60" },
-  { name: "Verde Evolve", hex: "#72C94F" },
-  { name: "Sabbia", hex: "#D7C4A0" },
-  { name: "Cacao", hex: "#795442" },
-  { name: "Terracotta", hex: "#BC634A" },
-  { name: "Viola Evolve", hex: "#8567C1" },
+// Anteprime sRGB campionate dalla palette digitale del PLA Matte Elegoo (gamma UE).
+const LINKER_MATTE = {
+  black: { name: "Nero carbone", hex: "#090909" },
+  white: { name: "Bianco gesso", hex: "#F6F6F6" },
+  grey: { name: "Grigio ardesia", hex: "#969799" },
+  ruby: { name: "Rosso rubino", hex: "#BB2C2E" },
+  navy: { name: "Blu inchiostro", hex: "#2D3F6F" },
+  ice: { name: "Azzurro ghiaccio", hex: "#B3F3FD" },
+  teal: { name: "Verde laguna", hex: "#74CDC7" },
+  mint: { name: "Menta pastello", hex: "#DBEBBA" },
+  yellow: { name: "Giallo mimosa", hex: "#F7D863" },
+  lavender: { name: "Lavanda", hex: "#9D85D1" },
+  pink: { name: "Rosa petalo", hex: "#F9C2D5" },
+  beige: { name: "Sabbia chiara", hex: "#F4E0B8" },
+  brown: { name: "Cacao", hex: "#805947" },
+  orange: { name: "Mandarino", hex: "#F78D52" },
+} as const;
+
+export const LINKER_COLORS = Object.values(LINKER_MATTE);
+export const LINKER_PRESETS = [
+  { name: "Studio", primary: LINKER_MATTE.white.hex, secondary: LINKER_MATTE.navy.hex },
+  { name: "Fumo", primary: LINKER_MATTE.black.hex, secondary: LINKER_MATTE.grey.hex },
+  { name: "Ciliegia", primary: LINKER_MATTE.ruby.hex, secondary: LINKER_MATTE.pink.hex },
+  { name: "Marea", primary: LINKER_MATTE.teal.hex, secondary: LINKER_MATTE.navy.hex },
+  { name: "Serra", primary: LINKER_MATTE.mint.hex, secondary: LINKER_MATTE.navy.hex },
+  { name: "Brina", primary: LINKER_MATTE.ice.hex, secondary: LINKER_MATTE.navy.hex },
+  { name: "Iris", primary: LINKER_MATTE.lavender.hex, secondary: LINKER_MATTE.black.hex },
+  { name: "Duna", primary: LINKER_MATTE.beige.hex, secondary: LINKER_MATTE.brown.hex },
+  { name: "Agrume", primary: LINKER_MATTE.orange.hex, secondary: LINKER_MATTE.black.hex },
 ] as const;
 
 export const LED_COLORS = [
@@ -131,8 +142,8 @@ export const PRODUCTS = {
     tagline: "Il tuo logo fuori,\nil tuo mondo dentro.",
     description: "Un portachiavi NFC in bioplastica 100% riciclabile stampato in 3D. Avvicinalo allo smartphone per attivare la magia.",
     punchline: "Connetti ciò\nche conta",
-    defaultPrimary: "#E9F0ED",
-    defaultSecondary: "#263C42",
+    defaultPrimary: LINKER_PRESETS[0].primary,
+    defaultSecondary: LINKER_PRESETS[0].secondary,
     video: null as string | null,
     steps: [
       { scene: "profile", title: "Fatti conoscere.", description: "Il tuo sito, i social, il menu della tua attività. Il prossimo contatto comincia con un gesto." },

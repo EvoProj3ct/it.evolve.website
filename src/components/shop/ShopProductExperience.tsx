@@ -25,7 +25,7 @@ import { RecordDemoAudio } from "./RecordDemoAudio";
 import { ConfiguredPurchase } from "./ConfiguredPurchase";
 import { RelatedProducts } from "./RelatedProducts";
 import type { KeyringEditor } from "./ProductScene";
-import { colorName, defaultConfiguration, KEYRING_SHAPES, PRODUCTS, productColors, type LogoAsset, type ProductConfiguration, type ProductId } from "./products";
+import { colorName, defaultConfiguration, KEYRING_SHAPES, LINKER_PRESETS, PRODUCTS, productColors, type LogoAsset, type ProductConfiguration, type ProductId } from "./products";
 import styles from "./Shop.module.css";
 
 const ProductScene = dynamic(() => import("./ProductScene"), { ssr: false, loading: () => <span className={styles.sceneLoading}>L’oggetto prende forma…</span> });
@@ -40,14 +40,6 @@ const DISK_PRESETS = [
   { name: "Lagoon", primary: "#3154F4", secondary: "#77C8FF" },
   { name: "Cherry", primary: "#660000", secondary: "#FF6666" },
   { name: "Afterhours", primary: "#171B19", secondary: "#CABEE6" },
-];
-const LINKER_PRESETS = [
-  { name: "Studio", primary: "#E9F0ED", secondary: "#263C42" },
-  { name: "Graphite", primary: "#171B19", secondary: "#E9F0ED" },
-  { name: "Forest", primary: "#114928", secondary: "#E9F0ED" },
-  { name: "Slate", primary: "#829BA3", secondary: "#263C42" },
-  { name: "Blueprint", primary: "#202D5A", secondary: "#E9F0ED" },
-  { name: "Sand", primary: "#D7C4A0", secondary: "#795442" },
 ];
 
 export function ShopProductExperience({ product }: { product: Exclude<ProductId, "e-led"> }) {
@@ -316,7 +308,9 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
           document.getElementById("configura")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         }}>
           <figure>
-            <div className={styles.studyArtwork} data-study={index}><ProductMark product={product} primary={preset.primary} secondary={preset.secondary} /></div>
+            <div className={styles.studyArtwork} data-study={index} style={isDisk ? undefined : { "--study-tone": preset.primary } as CSSProperties}>
+              <ProductMark product={product} primary={preset.primary} secondary={preset.secondary} />
+            </div>
             <figcaption><span className={styles.studyDetails}><span>{preset.name}</span>{!isDisk && <small><i style={swatchStyle(preset.primary)} /><i style={swatchStyle(preset.secondary)} />{colorName(preset.primary)} · {colorName(preset.secondary)}</small>}</span><span className={styles.studyAction}>{isDisk ? "Prova il mix" : "Scegli l’abbinamento"} <ArrowUpRight size={15} /></span></figcaption>
           </figure>
         </a>

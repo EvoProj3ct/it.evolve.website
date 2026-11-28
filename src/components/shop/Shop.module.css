@@ -586,10 +586,10 @@
 .productPage[data-product="e-linker"] .requestButton { border-radius: 28px; }
 .productPage[data-product="e-linker"] { font-family: "HelveticaLocal", Helvetica, Arial, sans-serif; }
 .productPage[data-product="e-linker"] .colorStudies { border-top: 1px solid #e5eae6; }
-.productPage[data-product="e-linker"] .studyArtwork { aspect-ratio: 1.2; border: 1px solid #e5eae7; border-radius: 12px; background: radial-gradient(ellipse at 50% 65%, #e5ece9, #f7f9f7 76%); }
-.productPage[data-product="e-linker"] .studyArtwork[data-study="1"], .productPage[data-product="e-linker"] .studyArtwork[data-study="4"] { background: radial-gradient(ellipse at 50% 65%, #e1e7eb, #f5f7f8 76%); }
-.productPage[data-product="e-linker"] .studyArtwork[data-study="2"] { background: radial-gradient(ellipse at 50% 65%, #e2eae1, #f6f8f5 76%); }
-.productPage[data-product="e-linker"] .studyArtwork[data-study="5"] { background: radial-gradient(ellipse at 50% 65%, #eae5da, #f9f7f2 76%); }
+.productPage[data-product="e-linker"] .studyArtwork {
+  aspect-ratio: 1.2; border: 1px solid #e5eae7; border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 65%, color-mix(in srgb, var(--study-tone) 15%, #e9efec), #f7f9f7 76%);
+}
 .productPage[data-product="e-linker"] .studyLink:hover .studyArtwork > svg, .productPage[data-product="e-linker"] .studyLink:focus-visible .studyArtwork > svg { transform: translateY(-4px) rotate(-3deg) scale(1.025); }
 .productPage[data-product="e-linker"] .studyGrid figcaption { align-items: start; border-color: #dde4df; padding-block: 17px; font-size: 12px; }
 .productPage[data-product="e-linker"] .studyDetails > small { font-size: 10px; }
