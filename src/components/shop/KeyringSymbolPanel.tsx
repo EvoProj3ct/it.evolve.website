@@ -1,12 +1,17 @@
 import { Trash2 } from "lucide-react";
+import { useState } from "react";
 import {
   keyringCutSymbolSize, keyringReliefNames, keyringReliefs, keyringSymbolKinds, keyringSymbolLimit, keyringSymbolModeNames,
-  keyringSymbolModes, keyringSymbolNames, keyringSymbolSizes, keyringTextSizeNames, type KeyringFace,
-  type KeyringRelief, type KeyringSymbolChoice, type KeyringSymbolKind, type KeyringSymbolMode, type KeyringTextSize,
+  keyringSymbolModes, keyringSymbolNames, keyringSymbolSizeNames, keyringSymbolSizes, type KeyringFace,
+  type KeyringRelief, type KeyringSymbolChoice, type KeyringSymbolKind, type KeyringSymbolMode, type KeyringSymbolSize,
 } from "@evolve/ecommerce-server/keyring-design";
 import { keyringSymbolArtwork, keyringSymbolVisibleOn } from "./keyringSymbols";
 import type { KeyringSymbolDraft } from "./products";
 import styles from "./Shop.module.css";
+
+const businessSymbols = new Set<KeyringSymbolKind>([
+  "suitcase", "tire", "medicalBag", "wrench", "door", "coffee", "storefront", "house", "leaf",
+]);
 
 function SymbolIcon({ kind, mode = "fill" }: { kind: KeyringSymbolKind; mode?: KeyringSymbolMode }) {
   const { outline, details } = keyringSymbolArtwork[kind];
@@ -18,14 +23,18 @@ function SymbolIcon({ kind, mode = "fill" }: { kind: KeyringSymbolKind; mode?: K
   </svg>;
 }
 
-export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onRemove, onChange }: {
+export function KeyringSymbolPanel({ face, symbols, selection, canUseLogotype, hasLettering, onSelect, onRemove, onChange }: {
   face: KeyringFace;
   symbols: readonly KeyringSymbolDraft[];
   selection?: number;
+  canUseLogotype: boolean;
+  hasLettering: boolean;
   onSelect: (index?: number) => void;
   onRemove: (index: number) => void;
   onChange: (next: readonly KeyringSymbolDraft[]) => void;
 }) {
+  const [showBusiness, setShowBusiness] = useState(false);
+  const palette = keyringSymbolKinds.filter(kind => businessSymbols.has(kind) === showBusiness);
   const onFace = symbols.flatMap((symbol, index) => keyringSymbolVisibleOn(symbol, face) ? [{ symbol, index }] : []);
   const active = onFace.find(entry => entry.index === selection);
   const full = symbols.length >= keyringSymbolLimit;
@@ -46,8 +55,12 @@ export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onRemov
   }
 
   return <>
+    <div className={styles.keyringSymbolCategories} role="group" aria-label="Categorie dei simboli">
+      <button type="button" aria-pressed={!showBusiness} onClick={() => setShowBusiness(false)}>Generali</button>
+      <button type="button" aria-pressed={showBusiness} onClick={() => setShowBusiness(true)}>Attività</button>
+    </div>
     <div className={styles.keyringSymbolPalette} role="group" aria-label="Aggiungi un simbolo">
-      {keyringSymbolKinds.map(kind => <button type="button" key={kind} disabled={full} onClick={() => add(kind)}
+      {palette.map(kind => <button type="button" key={kind} disabled={full} onClick={() => add(kind)}
         aria-label={`Aggiungi ${keyringSymbolNames[kind]}`} title={keyringSymbolNames[kind]}>
         <SymbolIcon kind={kind} />
       </button>)}
@@ -69,14 +82,22 @@ export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onRemov
           {keyringSymbolModes.map(mode => <option key={mode} value={mode}>{keyringSymbolModeNames[mode]}</option>)}
         </select></label>
         <label>Grandezza<select value={active.symbol.size} disabled={active.symbol.mode === "cut"}
-          onChange={event => update({ size: event.target.value as KeyringTextSize })}>
+          onChange={event => {
+            const size = event.target.value as KeyringSymbolSize;
+            if (size !== "logotype" || canUseLogotype) update({ size });
+          }}>
           {(active.symbol.mode === "cut" ? [keyringCutSymbolSize] : keyringSymbolSizes)
-            .map(size => <option key={size} value={size}>{keyringTextSizeNames[size]}</option>)}
+            .map(size => <option key={size} value={size} disabled={size === "logotype" && !canUseLogotype}>{keyringSymbolSizeNames[size]}</option>)}
         </select></label>
         {active.symbol.mode === "cut" ? <p className={styles.keyringSymbolHint}>Ritaglio vicino al bordo, visibile da entrambe le facce.</p>
-          : <label>Rilievo<select value={active.symbol.relief} onChange={event => update({ relief: event.target.value as KeyringRelief })}>
-            {keyringReliefs.map(relief => <option key={relief} value={relief}>{keyringReliefNames[relief]}</option>)}
-          </select></label>}
+          : <>
+            {!canUseLogotype && <p className={styles.keyringSymbolHint}>
+              {hasLettering ? "Cancella la scritta per usare Logotipo." : "Libera spazio al centro per usare Logotipo."}
+            </p>}
+            <label>Rilievo<select value={active.symbol.relief} onChange={event => update({ relief: event.target.value as KeyringRelief })}>
+              {keyringReliefs.map(relief => <option key={relief} value={relief}>{keyringReliefNames[relief]}</option>)}
+            </select></label>
+          </>}
       </div>
     </>}
   </>;

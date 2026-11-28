@@ -19,16 +19,29 @@ export const keyringSymbolNames = Object.freeze({
   ghost: "Fantasmino", heart: "Cuore · Mi piace", instagram: "Instagram", nfc: "NFC",
   linkedin: "LinkedIn", user: "Profilo", link: "Collegamento",
   car: "Auto", euro: "Euro", plane: "Aereo", ticket: "Biglietto",
+  suitcase: "Valigia · Viaggi", tire: "Pneumatico · Gommista", medicalBag: "Borsa medica",
+  wrench: "Chiave inglese", door: "Porta", coffee: "Tazza · Bar",
+  storefront: "Negozio", house: "Casa", leaf: "Foglia",
 });
 export const keyringSymbolKinds = Object.freeze(Object.keys(keyringSymbolNames));
 export const keyringSymbolModeNames = Object.freeze({ outline: "Contorno", fill: "Riempimento", cut: "Formina" });
 export const keyringSymbolModes = Object.freeze(Object.keys(keyringSymbolModeNames));
 export const keyringSymbolFaces = Object.freeze(["front", "back"]);
 export const keyringSymbolLimit = 4;
-export const keyringSymbolSizes = Object.freeze(["medium", "large"]);
+export const keyringSymbolSizes = Object.freeze(["medium", "large", "logotype"]);
+export const keyringStoredSymbolSizes = Object.freeze([...keyringTextSizes, "logotype"]);
+export const keyringSymbolSizeNames = Object.freeze({ ...keyringTextSizeNames, logotype: "Logotipo" });
 export const keyringCutSymbolSize = "medium";
+export const keyringLogotypeWidthLimits = Object.freeze({ min: 96, max: 420 });
 export const keyringSymbolWidths = Object.freeze({ small: .43, medium: .61, large: .81 });
-export const keyringSymbolRadius = (size) => keyringSymbolWidths[size] * .63 + .02;
+export const keyringSymbolWidth = (symbol) => symbol.size === "logotype"
+  ? (symbol.widthHundredths ?? 0) / 100 : keyringSymbolWidths[symbol.size];
+export function keyringSymbolRadius(symbol) {
+  const width = keyringSymbolWidth(symbol);
+  if (symbol.size !== "logotype") return width * .63 + .02;
+  // Logotypes use a tighter envelope around the artwork, including the outline stroke.
+  return width * (symbol.kind === "smile" ? .4 : .55) + .04;
+}
 export const defaultKeyringLettering = Object.freeze({ size: "medium", orientation: "horizontal", relief: "flat", font: "helvetica", x: 0, y: 0 });
 const availableSizes = Object.freeze({
   flat: keyringTextSizes, raised: Object.freeze(["large"]), recessed: Object.freeze(["small", "medium"]),
@@ -199,8 +212,13 @@ export function keyringHoles(shape) {
 
 export function keyringSymbolFitsSurface(shape, holeId, symbol) {
   const { x, y } = symbol;
+  if (symbol.size === "logotype") {
+    const width = symbol.widthHundredths;
+    if (symbol.mode === "cut" || x !== 0 || y !== 0 || !Number.isInteger(width)
+        || width < keyringLogotypeWidthLimits.min || width > keyringLogotypeWidthLimits.max) return false;
+  } else if (symbol.widthHundredths !== undefined) return false;
   const centerX = x / 100, centerY = y / 100;
-  const radius = keyringSymbolRadius(symbol.size);
+  const radius = keyringSymbolRadius(symbol);
   const cut = symbol.mode === "cut";
   // Earlier saved carts may still contain small cutouts.
   if (cut && ((symbol.size !== keyringCutSymbolSize && symbol.size !== "small") || symbol.relief !== "flat"
@@ -226,7 +244,7 @@ export function keyringSymbolFitsSurface(shape, holeId, symbol) {
 
 export function keyringSymbolsOverlap(a, b) {
   return (a.face === b.face || a.mode === "cut" || b.mode === "cut") &&
-    Math.hypot(a.x - b.x, a.y - b.y) / 100 < keyringSymbolRadius(a.size) + keyringSymbolRadius(b.size) + .08;
+    Math.hypot(a.x - b.x, a.y - b.y) / 100 < keyringSymbolRadius(a) + keyringSymbolRadius(b) + .08;
 }
 
 function symbolPositionLabel(symbol) {
@@ -271,7 +289,7 @@ export function keyringDesignLabels(shape, inscription, details) {
     faceLabel("Retro", details.back?.text, details.back),
     ...((details.symbols ?? []).map((symbol, index) => [
       `Simbolo ${index + 1}`, keyringSymbolNames[symbol.kind], keyringSymbolModeNames[symbol.mode],
-      keyringTextSizeNames[symbol.size], symbol.mode !== "cut" && keyringReliefNames[symbol.relief],
+      keyringSymbolSizeNames[symbol.size], symbol.mode !== "cut" && keyringReliefNames[symbol.relief],
       `${symbol.face === "front" ? "Fronte" : "Retro"} ${symbolPositionLabel(symbol)}`,
     ].filter(Boolean).join(" · "))),
   ].filter(Boolean);

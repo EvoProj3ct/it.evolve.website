@@ -536,11 +536,14 @@
 .textInput > span { flex: none; margin-right: 8px; font-size: 10px; }
 .keyringLetterOptions { display: grid; gap: 8px; }
 .keyringLetterOptions label { display: grid; min-width: 0; gap: 4px; font-size: 11px; }
+.keyringSymbolCategories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 3px; margin-bottom: 8px; border: 1px solid var(--viewer-control-border); border-radius: 8px; }
+.keyringSymbolCategories button { min-height: 34px; border-radius: 5px; font-size: 12px; }
 .keyringSymbolPalette { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .keyringSymbolPalette button, .keyringSymbolList button {
   display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 38px;
   border: 1px solid var(--viewer-control-border); border-radius: 7px;
 }
+.keyringSymbolCategories button:hover, .keyringSymbolCategories button[aria-pressed="true"],
 .keyringSymbolPalette button:hover:not(:disabled), .keyringSymbolList button:hover, .keyringSymbolList button[aria-pressed="true"] {
   background: var(--viewer-control-active); color: var(--viewer-control-active-text);
 }
@@ -620,16 +623,11 @@
 .linkerBespokeCopy p + p { margin-top: 14px; }
 .linkerBespokeCopy strong { color: var(--shop-ink); font-weight: 600; }
 .linkerBespokeImage {
-  --edge-fade: clamp(10px, 1.7vw, 30px);
   grid-column: 1;
   grid-row: 1;
   display: block;
   width: 100%;
   height: auto;
-  mask-image:
-    linear-gradient(to right, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent),
-    linear-gradient(to bottom, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent);
-  mask-composite: intersect;
 }
 .productPage[data-product="e-linker"] .resources { padding-block: clamp(80px, 6vw, 118px); background: #f0f5ea; }
 .productPage[data-product="e-linker"] .resources h2 > span { color: #72c94f; }
@@ -727,7 +725,7 @@
   .keyringToolHeading button { width: 40px; height: 40px; }
   .keyringLetterOptions select { min-height: 44px; font-size: 16px; }
   .keyringSymbolPalette { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .keyringSymbolPalette button, .keyringSymbolList button, .keyringSymbolSelection button { min-height: 44px; }
+  .keyringSymbolCategories button, .keyringSymbolPalette button, .keyringSymbolList button, .keyringSymbolSelection button { min-height: 44px; }
   .viewerTop { padding: 17px 17px 0; font-size: 8px; }
   .viewerTools { padding-inline: 15px; }
   .viewerTools > span { font-size: 9px; }

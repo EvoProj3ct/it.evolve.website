@@ -1,5 +1,5 @@
 import {
-  keyringSymbolFitsSurface, keyringSymbolRadius, keyringSymbolsOverlap, keyringSymbolWidths,
+  keyringLogotypeWidthLimits, keyringSymbolFitsSurface, keyringSymbolRadius, keyringSymbolsOverlap, keyringSymbolWidth,
   type KeyringFace, type KeyringPosition, type KeyringSymbol, type KeyringSymbolChoice, type KeyringSymbolKind,
 } from "@evolve/ecommerce-server/keyring-design";
 import { keyringLetteringLayout, keyringLogoLayout } from "./keyringGeometry";
@@ -61,6 +61,41 @@ export const keyringSymbolArtwork: Record<KeyringSymbolKind, { outline: string; 
     outline: "M21 22 H79 Q90 22 90 33 V38 Q90 42 85 43 Q77 44 77 50 Q77 56 85 57 Q90 58 90 62 V67 Q90 78 79 78 H21 Q10 78 10 67 V62 Q10 58 15 57 Q23 56 23 50 Q23 44 15 43 Q10 42 10 38 V33 Q10 22 21 22Z",
     details: "M38 43 H62 Q69 43 69 50 Q69 57 62 57 H38 Q31 57 31 50 Q31 43 38 43Z",
   },
+  suitcase: {
+    outline: "M27 31 H32 Q35 31 35 27 V24 Q35 13 46 13 H54 Q65 13 65 24 V27 Q65 31 68 31 H73 Q89 31 89 47 V70 Q89 86 73 86 H27 Q11 86 11 70 V47 Q11 31 27 31Z",
+    details: "M34 47 Q40 47 40 53 V67 Q40 73 34 73 Q28 73 28 67 V53 Q28 47 34 47Z M66 47 Q72 47 72 53 V67 Q72 73 66 73 Q60 73 60 67 V53 Q60 47 66 47Z",
+  },
+  tire: {
+    outline: "M90 50 A40 40 0 1 1 10 50 A40 40 0 1 1 90 50Z",
+    details: "M25 37 Q29 28 38 25 Q44 23 44 29 V37 Q44 44 37 44 H29 Q23 44 25 37Z M75 37 Q71 28 62 25 Q56 23 56 29 V37 Q56 44 63 44 H71 Q77 44 75 37Z M25 63 Q29 72 38 75 Q44 77 44 71 V63 Q44 56 37 56 H29 Q23 56 25 63Z M75 63 Q71 72 62 75 Q56 77 56 71 V63 Q56 56 63 56 H71 Q77 56 75 63Z",
+  },
+  medicalBag: {
+    outline: "M22 34 H32 Q36 34 36 29 V25 Q36 14 47 14 H53 Q64 14 64 25 V29 Q64 34 68 34 H78 Q89 34 89 45 V75 Q89 86 78 86 H22 Q11 86 11 75 V45 Q11 34 22 34Z",
+    details: "M47 43 H53 Q57 43 57 47 V53 H63 Q67 53 67 57 V63 Q67 67 63 67 H57 V73 Q57 77 53 77 H47 Q43 77 43 73 V67 H37 Q33 67 33 63 V57 Q33 53 37 53 H43 V47 Q43 43 47 43Z",
+  },
+  wrench: {
+    outline: "M18 66 L45 41 C38 22 54 9 71 13 Q76 14 73 19 L65 27 Q61 31 66 36 Q71 41 75 37 L83 29 Q87 25 88 31 C91 49 77 62 61 57 L36 84 Q27 94 17 84 Q8 75 18 66Z",
+  },
+  door: {
+    outline: "M31 14 H67 Q80 14 80 27 V78 Q80 88 70 88 H28 Q20 88 20 80 V25 Q20 14 31 14Z",
+    details: "M57 47 H65 Q71 47 71 54 Q71 61 65 61 H57 Q51 61 51 54 Q51 47 57 47Z",
+  },
+  coffee: {
+    outline: "M22 24 H63 Q70 24 71 31 C88 28 94 38 92 51 Q90 65 68 65 Q63 81 50 81 H35 Q18 81 14 65 L10 38 Q8 24 22 24Z",
+    details: "M72 45 Q74 40 78 40 Q84 40 82 47 Q81 54 73 54 Q70 54 71 50Z",
+  },
+  storefront: {
+    outline: "M30 20 H70 Q78 20 82 27 L90 42 Q94 53 83 59 V74 Q83 84 73 84 H27 Q17 84 17 74 V59 Q6 53 10 42 L18 27 Q22 20 30 20Z",
+    details: "M29 40 Q29 35 35 35 H65 Q71 35 71 40 Q71 45 65 45 H35 Q29 45 29 40Z M31 62 Q31 56 37 56 H63 Q69 56 69 62 V68 Q69 74 63 74 H37 Q31 74 31 68Z",
+  },
+  house: {
+    outline: "M15 42 L42 17 Q50 10 58 17 L85 42 Q94 50 86 57 Q83 59 78 58 V75 Q78 86 67 86 H33 Q22 86 22 75 V58 Q17 59 14 57 Q6 50 15 42Z",
+    details: "M39 69 V56 Q39 50 45 50 H55 Q61 50 61 56 V69 Q61 75 55 75 H45 Q39 75 39 69Z",
+  },
+  leaf: {
+    outline: "M16 74 Q11 32 40 19 Q59 10 82 17 Q89 20 90 28 Q92 62 69 76 Q51 87 32 77 L26 83 Q20 89 15 83 Q12 79 16 74Z",
+    details: "M31 61 Q40 42 65 32 Q72 29 75 36 Q77 41 70 44 Q51 53 42 66 Q38 73 32 68 Q28 66 31 61Z",
+  },
 };
 
 const candidatePositions = Array.from({ length: 35 }, (_, index) => (index - 17) * 10)
@@ -114,7 +149,7 @@ function surfaceMarks(configuration: ProductConfiguration, face: KeyringFace) {
 function clearsMark(symbol: KeyringSymbol, mark: ReturnType<typeof letteringMark>) {
   const dx = Math.max(0, Math.abs(symbol.x / 100 - mark.x) - mark.width / 2);
   const dy = Math.max(0, Math.abs(symbol.y / 100 - mark.y) - mark.height / 2);
-  return Math.hypot(dx, dy) >= keyringSymbolRadius(symbol.size) + .07;
+  return Math.hypot(dx, dy) >= keyringSymbolRadius(symbol) + .07;
 }
 
 function fitsAmongMarks(symbol: KeyringSymbol, marks: ReturnType<typeof surfaceMarks>, others: readonly (KeyringSymbol | null)[]) {
@@ -126,18 +161,37 @@ function placeSymbol(choice: KeyringSymbolDraft, { x, y }: KeyringPosition): Key
   return { kind, mode, face, size, relief, x, y };
 }
 
+function fitLogotype(configuration: ProductConfiguration, choice: KeyringSymbolDraft, marks: ReturnType<typeof surfaceMarks>,
+  placed: readonly KeyringSymbol[]) {
+  if (choice.mode === "cut" || marks.length) return null;
+  const center = placeSymbol(choice, { x: 0, y: 0 });
+  let { min, max } = keyringLogotypeWidthLimits;
+  let largest: KeyringSymbol | null = null;
+  // At a fixed center, increasing the width cannot restore lost clearance.
+  while (min <= max) {
+    const widthHundredths = Math.floor((min + max) / 2);
+    const symbol = { ...center, widthHundredths };
+    if (keyringSymbolFitsSurface(configuration.shape, configuration.keyring.hole, symbol)
+        && fitsAmongMarks(symbol, marks, placed)) {
+      largest = symbol;
+      min = widthHundredths + 1;
+    } else max = widthHundredths - 1;
+  }
+  return largest;
+}
+
 export function layoutKeyringSymbols(configuration: ProductConfiguration, choices = configuration.keyring.symbols ?? []) {
   if (!choices.length) return [];
   const marks = { front: surfaceMarks(configuration, "front"), back: surfaceMarks(configuration, "back") };
   const placed: KeyringSymbol[] = [];
   const results: (KeyringSymbol | null)[] = choices.map(() => null);
-  const indices = choices.map((_, index) => index)
-    .sort((a, b) => Number(choices[b].mode === "cut") - Number(choices[a].mode === "cut"));
+  const priority = (choice: KeyringSymbolChoice) => choice.mode === "cut" ? 0 : choice.size === "logotype" ? 1 : 2;
+  const indices = choices.map((_, index) => index).sort((a, b) => priority(choices[a]) - priority(choices[b]));
   const markList = (choice: KeyringSymbolChoice) => choice.mode === "cut" ? [...marks.front, ...marks.back] : marks[choice.face];
   // Keep the positions chosen by the user before assigning room to new or displaced symbols.
   for (const index of indices) {
     const choice = choices[index];
-    if (!choice.position) continue;
+    if (!choice.position || choice.size === "logotype") continue;
     const symbol = placeSymbol(choice, choice.position);
     if (!keyringSymbolFitsSurface(configuration.shape, configuration.keyring.hole, symbol)
       || !fitsAmongMarks(symbol, markList(choice), placed)) continue;
@@ -148,9 +202,11 @@ export function layoutKeyringSymbols(configuration: ProductConfiguration, choice
     if (results[index]) continue;
     const choice = choices[index];
     const occupied = markList(choice);
-    const point = candidates(configuration, choice).find(point => fitsAmongMarks(placeSymbol(choice, point), occupied, placed));
-    if (!point) continue;
-    const symbol = placeSymbol(choice, point);
+    const point = choice.size === "logotype" ? undefined : candidates(configuration, choice)
+      .find(point => fitsAmongMarks(placeSymbol(choice, point), occupied, placed));
+    const symbol = choice.size === "logotype" ? fitLogotype(configuration, choice, occupied, placed)
+      : point && placeSymbol(choice, point);
+    if (!symbol) continue;
     results[index] = symbol;
     placed.push(symbol);
   }
@@ -159,7 +215,7 @@ export function layoutKeyringSymbols(configuration: ProductConfiguration, choice
 
 function symbolPositionConstraint(configuration: ProductConfiguration, layout: readonly (KeyringSymbol | null)[], index: number) {
   const choice = layout[index];
-  if (!choice) return () => false;
+  if (!choice || choice.size === "logotype") return () => false;
   const marks = choice.mode === "cut"
     ? [...surfaceMarks(configuration, "front"), ...surfaceMarks(configuration, "back")]
     : surfaceMarks(configuration, choice.face);
@@ -185,6 +241,7 @@ function constrainMovement(from: KeyringPosition, target: KeyringPosition, fits:
 
 export function moveKeyringSymbol(configuration: ProductConfiguration, layout: readonly (KeyringSymbol | null)[],
   index: number, from: KeyringPosition, target: KeyringPosition) {
+  if (layout[index]?.size === "logotype") return from;
   const bound = (coordinate: number) => Math.max(-200, Math.min(200, Math.round(coordinate)));
   return constrainMovement(from, { x: bound(target.x), y: bound(target.y) }, symbolPositionConstraint(configuration, layout, index));
 }
@@ -223,7 +280,7 @@ export function moveKeyringLettering(configuration: ProductConfiguration, face: 
 }
 
 export function symbolView(symbol: KeyringSymbol, face: KeyringFace, originX: number, originY: number, factor: number) {
-  const scale = keyringSymbolWidths[symbol.size] * factor / 100;
+  const scale = keyringSymbolWidth(symbol) * factor / 100;
   const x = originX + (face === "back" ? -symbol.x : symbol.x) * factor / 100;
   const y = originY - symbol.y * factor / 100;
   const mirror = symbol.face === face ? 1 : -1;
@@ -231,6 +288,3 @@ export function symbolView(symbol: KeyringSymbol, face: KeyringFace, originX: nu
     strokeWidth: keyringSymbolStroke * factor / scale };
 }
 
-export function symbolCoversPoint(symbol: KeyringSymbol, x: number, y: number) {
-  return Math.hypot(symbol.x / 100 - x, symbol.y / 100 - y) < keyringSymbolRadius(symbol.size);
-}

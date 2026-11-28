@@ -7,7 +7,7 @@ import type { ProductConfiguration } from "./products";
 import { keyringDepth, keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetterStackStep, keyringLetteringLayout,
   keyringLogoLayout, keyringOutline, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
 import type { KeyringChainRig } from "./KeyringChainPhysics";
-import { layoutKeyringSymbols, symbolCoversPoint } from "./keyringSymbols";
+import { layoutKeyringSymbols } from "./keyringSymbols";
 import { keyringSymbolShapes } from "./keyringSymbolMesh";
 
 export type RecordAppearance = { title: string; color: string };
@@ -352,18 +352,6 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
     base.material = [caps.back, caps.front, primary];
   }
   const visibleSymbols = symbols.slice();
-  let dot: THREE.Mesh | undefined;
-  const updateDot = () => {
-    if (dot) dot.visible = !visibleSymbols.some(symbol => symbol && (symbol.mode === "cut" || symbol.face === "front") && symbolCoversPoint(symbol, 1.45, -.95));
-  };
-  if (configuration.shape === "rectangle") {
-    if (Math.hypot(hole.x - 1.45, hole.y + .95) > .3) {
-      const dotMaterial = new THREE.MeshStandardMaterial({ color: "#829ba3", roughness: .48, metalness: .06 });
-      dot = add(body, new THREE.CircleGeometry(.025, 16), dotMaterial, 1.45, -.95, .154);
-      dot.castShadow = false;
-      updateDot();
-    }
-  }
   const logo = configuration.logo;
   const logoLayout = keyringLogoLayout(configuration.shape, !!configuration.text.trim());
   if (logo?.kind === "svg") {
@@ -403,7 +391,6 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
     if (!symbol || (symbol.x === position.x && symbol.y === position.y)) return;
     symbolMovers.get(index)?.(position);
     visibleSymbols[index] = { ...symbol, ...position };
-    updateDot();
   };
   return { group, chain, keyring: { body, depth, letters, updateRecess, symbols: visibleSymbols, moveSymbol } };
 }

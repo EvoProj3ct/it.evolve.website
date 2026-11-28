@@ -92,6 +92,17 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const activeRelief = activeLettering.relief ?? defaultKeyringLettering.relief;
   const availableSizes = keyringSizesForRelief(activeRelief);
   const activeText = face === "front" ? configuration.text : configuration.keyring.back.text;
+  const hasLettering = Boolean(activeText.trim());
+  const hasLogotype = symbols.some(symbol => symbol.face === face && symbol.size === "logotype");
+  const canUseLogotype = useMemo(() => {
+    const choices = configuration.keyring.symbols;
+    const selected = choices?.[activeSymbol];
+    if (canvasTool !== "symbol" || !choices || !selected || selected.mode === "cut" || hasLettering) return false;
+    if (selected.size === "logotype") return true;
+    const nextLayout = layoutKeyringSymbols(configuration, choices.map((symbol, index) =>
+      index === activeSymbol ? { ...symbol, size: "logotype" } : symbol));
+    return Boolean(nextLayout[activeSymbol]) && symbolLayout.every((symbol, index) => !symbol || Boolean(nextLayout[index]));
+  }, [activeSymbol, canvasTool, configuration, hasLettering, symbolLayout]);
   const toolPanel = canvasTool === "shape" || canvasTool === "text" || canvasTool === "symbol" ? canvasTool : null;
   const faceLabel = face === "front" ? "sul fronte" : "sul retro";
   const panelTitle = toolPanel === "shape" ? "Scegli la forma" : `${toolPanel === "symbol" ? "Simboli" : "Scritta"} ${faceLabel}`;
@@ -115,8 +126,14 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const changeText = (value: string, side = face) => {
     const text = cleanKeyringLettering(value);
     setConfiguration(current => {
-      const keyring = !text && current.keyring.symbols?.length
-        ? { ...current.keyring, symbols: pinKeyringSymbols(current) } : current.keyring;
+      let keyring = current.keyring;
+      if (!text && keyring.symbols?.length) {
+        keyring = { ...keyring, symbols: pinKeyringSymbols(current) };
+      } else if (text.trim() && keyring.symbols?.some(symbol => symbol.face === side && symbol.size === "logotype")) {
+        const symbols = keyring.symbols.map(symbol => symbol.face === side && symbol.size === "logotype"
+          ? { ...symbol, size: "large" as const } : symbol);
+        keyring = { ...keyring, symbols };
+      }
       return side === "front" ? { ...current, keyring, text }
         : { ...current, keyring: { ...keyring, back: { ...keyring.back, text } } };
     });
@@ -149,7 +166,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const toolHint = isDisk ? "Trascina per ruotare"
     : canvasTool === "hole" ? "Trascina il foro"
     : canvasTool === "text" ? (activeText.trim() ? "Trascina la scritta" : "Inserisci una scritta per spostarla")
-    : canvasTool === "symbol" ? (activeSymbol >= 0 ? "Trascina un simbolo" : "Aggiungi un simbolo")
+    : canvasTool === "symbol" ? (symbols[activeSymbol]?.size === "logotype" ? "Logotipo centrato"
+      : activeSymbol >= 0 ? "Trascina un simbolo" : "Aggiungi un simbolo")
     : canvasTool === "erase" ? "Clicca sul dettaglio da cancellare" : "Ruota liberamente in 3D";
   function closeToolPanel() {
     const button = toolPanel === "shape" ? shapeTool : toolPanel === "symbol" ? symbolTool : textTool;
@@ -407,6 +425,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                     </button>
                   ))}
                 </div> : toolPanel === "symbol" ? <KeyringSymbolPanel face={face} symbols={symbols}
+                  canUseLogotype={canUseLogotype} hasLettering={hasLettering}
                   selection={activeSymbol} onSelect={setSymbolSelection} onRemove={eraseSymbol}
                   onChange={symbols => setConfiguration(current => ({ ...current, keyring: { ...current.keyring, symbols } }))} /> : <>
                   <div className={styles.textInput}>
@@ -415,6 +434,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                       aria-invalid={invalidFaces.includes(face) || undefined} aria-describedby={invalidFaces.includes(face) ? "keyring-text-limit" : undefined} />
                     <span>{activeText.length}/{textLimit(face)}</span>
                   </div>
+                  {hasLogotype && <p className={styles.keyringSymbolHint}>Se aggiungi una scritta, il logotipo torna alla misura Grande.</p>}
                   <div className={styles.keyringLetterOptions}>
                     <label>Rilievo<select value={activeRelief} onChange={event => changeRelief(event.target.value as KeyringRelief)}>
                       {keyringReliefs.map(value => <option key={value} value={value}>{keyringReliefNames[value]}</option>)}
@@ -528,7 +548,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
           <p>Dopo l’ordine riceverai una proposta in <strong>I tuoi Design</strong>, la sezione del profilo in arrivo. Da lì potrai approvarla o chiedere correzioni.</p>
           <p>Le prime <strong>due revisioni sono incluse</strong>. Potrai chiederne altre senza limiti, con un piccolo supplemento per ciascuna.</p>
         </div>
-        <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura-bianco-viola.webp"
+        <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura-inquadratura-ampia.webp"
           alt="Due e-linker su misura, uno a forma di pneumatico nero e uno a forma di racchetta viola, accanto ai rispettivi bozzetti"
           width={1536} height={1024} sizes="(max-width: 860px) 90vw, (max-width: 1600px) 42vw, 700px" />
       </section>}

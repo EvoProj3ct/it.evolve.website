@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { KeyringFace } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration, ProductId } from "./products";
 import { keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetteringLayout, keyringLogoLayout, keyringOutline, keyringTypeface } from "./keyringGeometry";
-import { keyringSymbolArtwork, layoutKeyringSymbols, symbolCoversPoint, symbolView } from "./keyringSymbols";
+import { keyringSymbolArtwork, layoutKeyringSymbols, symbolView } from "./keyringSymbols";
 import styles from "./Shop.module.css";
 
 export function ProductIllustration({ product, configuration, showChain = true, face = "front", highlightHole = false }: {
@@ -30,8 +30,6 @@ export function ProductIllustration({ product, configuration, showChain = true, 
     layout.height * factor / (style.orientation === "vertical" ? Math.max(1, letters.length * stackStep) : .84));
   const textX = 230 + layout.x * factor, textY = 242 - layout.y * factor;
   const symbols = product === "e-linker" ? layoutKeyringSymbols(configuration).filter(symbol => symbol !== null) : [];
-  const showDot = !back && configuration.shape === "rectangle" &&
-    !symbols.some(symbol => (symbol.mode === "cut" || symbol.face === "front") && symbolCoversPoint(symbol, 1.45, -.95));
   return (
     <svg className={styles.productIllustration} viewBox="0 0 640 460" fill="none" aria-hidden="true">
       {product === "e-linker" && <defs>
@@ -91,7 +89,6 @@ export function ProductIllustration({ product, configuration, showChain = true, 
             </> : <path d={`${outline} ${details ?? ""}`} fill={configuration.secondary} fillRule="evenodd" />}
           </g>;
         })}
-        {showDot && <circle cx="337" cy="312" r="3" fill="#829BA3" />}
       </g>}
     </svg>
   );

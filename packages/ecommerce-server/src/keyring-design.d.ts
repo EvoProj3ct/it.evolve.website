@@ -7,10 +7,12 @@ export type KeyringFace = "front" | "back";
 export type KeyringPosition = { x: number; y: number };
 export type KeyringLettering = KeyringPosition & { size: KeyringTextSize; orientation: KeyringTextOrientation; relief?: KeyringRelief; font?: KeyringFont };
 export type KeyringSymbolKind = "star" | "smile" | "thumb" | "arcade" | "ghost" | "heart" | "instagram" | "nfc" | "linkedin" | "user" | "link"
-  | "car" | "euro" | "plane" | "ticket";
+  | "car" | "euro" | "plane" | "ticket"
+  | "suitcase" | "tire" | "medicalBag" | "wrench" | "door" | "coffee" | "storefront" | "house" | "leaf";
 export type KeyringSymbolMode = "outline" | "fill" | "cut";
-export type KeyringSymbolChoice = { kind: KeyringSymbolKind; mode: KeyringSymbolMode; face: KeyringFace; size: KeyringTextSize; relief: KeyringRelief };
-export type KeyringSymbol = KeyringSymbolChoice & KeyringPosition;
+export type KeyringSymbolSize = KeyringTextSize | "logotype";
+export type KeyringSymbolChoice = { kind: KeyringSymbolKind; mode: KeyringSymbolMode; face: KeyringFace; size: KeyringSymbolSize; relief: KeyringRelief };
+export type KeyringSymbol = KeyringSymbolChoice & KeyringPosition & { widthHundredths?: number };
 export type KeyringDesignDetails = { hole?: string; front?: KeyringLettering; back?: KeyringLettering & { text: string }; symbols?: readonly KeyringSymbol[] };
 export type KeyringHoleOption = KeyringPosition & { id: string; label: string };
 export const keyringShapeNames: Readonly<Record<KeyringShape, string>>;
@@ -30,14 +32,18 @@ export const keyringSymbolModeNames: Readonly<Record<KeyringSymbolMode, string>>
 export const keyringSymbolModes: readonly KeyringSymbolMode[];
 export const keyringSymbolFaces: readonly KeyringFace[];
 export const keyringSymbolLimit: number;
-export const keyringSymbolSizes: readonly ["medium", "large"];
+export const keyringSymbolSizes: readonly ["medium", "large", "logotype"];
+export const keyringStoredSymbolSizes: readonly KeyringSymbolSize[];
+export const keyringSymbolSizeNames: Readonly<Record<KeyringSymbolSize, string>>;
 export const keyringCutSymbolSize: "medium";
+export const keyringLogotypeWidthLimits: Readonly<{ min: number; max: number }>;
 export const keyringSymbolWidths: Readonly<Record<KeyringTextSize, number>>;
 export const keyringHoleRadius: number;
 export function keyringOutline(shape: KeyringShape): KeyringPosition[];
 export function keyringDepth(shape: KeyringShape): number;
 export function keyringHoles(shape: KeyringShape): (KeyringPosition & { id: string; dx: number; dy: number; reach: number })[];
-export function keyringSymbolRadius(size: KeyringTextSize): number;
+export function keyringSymbolWidth(symbol: Pick<KeyringSymbol, "size" | "widthHundredths">): number;
+export function keyringSymbolRadius(symbol: Pick<KeyringSymbol, "kind" | "size" | "widthHundredths">): number;
 export function keyringSymbolFitsSurface(shape: KeyringShape, holeId: string | undefined, symbol: KeyringSymbol): boolean;
 export function keyringSymbolsOverlap(a: KeyringSymbol, b: KeyringSymbol): boolean;
 export const defaultKeyringLettering: Readonly<Required<KeyringLettering>>;

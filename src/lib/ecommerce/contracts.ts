@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { linkerOfferKinds } from "@evolve/ecommerce-server/keyring-offers";
 import { keyringFonts, keyringHoleIds, keyringLetteringPattern, keyringMaxTextLength, keyringReliefs, keyringShapes, keyringTextOrientations, keyringTextSizes } from "@evolve/ecommerce-server/keyring-design";
-import { keyringSymbolFaces, keyringSymbolKinds, keyringSymbolLimit, keyringSymbolModes } from "@evolve/ecommerce-server/keyring-design";
+import { keyringLogotypeWidthLimits, keyringStoredSymbolSizes, keyringSymbolFaces, keyringSymbolKinds, keyringSymbolLimit, keyringSymbolModes } from "@evolve/ecommerce-server/keyring-design";
 import { stripeCheckoutUrlIssue, stripeCheckoutUrlMaxLength } from "@evolve/ecommerce-server/stripe-checkout-url";
 
 export const publicIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,80}$/);
@@ -22,11 +22,14 @@ const keyringSymbolSchema = z.object({
   kind: z.enum(keyringSymbolKinds),
   mode: z.enum(keyringSymbolModes),
   face: z.enum(keyringSymbolFaces),
-  size: z.enum(keyringTextSizes),
+  size: z.enum(keyringStoredSymbolSizes),
+  widthHundredths: z.number().int().min(keyringLogotypeWidthLimits.min).max(keyringLogotypeWidthLimits.max).optional(),
   relief: z.enum(keyringReliefs),
   x: z.number().int().min(-200).max(200),
   y: z.number().int().min(-200).max(200),
-}).strict();
+}).strict().refine(symbol => symbol.size === "logotype"
+  ? symbol.mode !== "cut" && symbol.x === 0 && symbol.y === 0 && symbol.widthHundredths !== undefined
+  : symbol.widthHundredths === undefined);
 const configurationDetailsSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("e-disk"), secondaryColor: colorSchema }).strict(),
   z.object({

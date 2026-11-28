@@ -1,6 +1,6 @@
 import { Path, Shape, ShapeUtils, Vector2 } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { keyringSymbolWidths, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
+import { keyringSymbolWidth, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
 import { keyringSymbolArtwork, keyringSymbolStroke } from "./keyringSymbols";
 
 const contoursByPath = new Map<string, Vector2[][][]>();
@@ -32,7 +32,7 @@ function offsetContour(points: Vector2[], distance: number) {
 }
 
 export function keyringSymbolContains(symbol: KeyringSymbol, point: KeyringPosition) {
-  const width = keyringSymbolWidths[symbol.size];
+  const width = keyringSymbolWidth(symbol);
   const x = 50 + (point.x - symbol.x / 100) * (symbol.face === "back" ? -100 : 100) / width;
   const y = 50 - (point.y - symbol.y / 100) * 100 / width;
   if (x < 0 || x > 100 || y < 0 || y > 100) return false;
@@ -47,7 +47,7 @@ export function keyringSymbolContains(symbol: KeyringSymbol, point: KeyringPosit
 
 export function keyringSymbolShapes(symbol: KeyringSymbol): Shape[] {
   const { outline, details } = keyringSymbolArtwork[symbol.kind];
-  const scale = keyringSymbolWidths[symbol.size] / 100;
+  const scale = keyringSymbolWidth(symbol) / 100;
   const pointsFor = (points: Vector2[]) => points.map(point => new Vector2((point.x - 50) * scale, (50 - point.y) * scale));
   const toShape = ([outer, ...holes]: Vector2[][]) => {
     const shape = new Shape(pointsFor(outer));

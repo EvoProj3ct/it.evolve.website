@@ -322,10 +322,11 @@ export default function ProductScene({ product, configuration, presentation = fa
           const index = symbolAt(keyring, editor.face, point);
           const symbol = keyring.symbols[index];
           if (!symbol) return;
+          editor.onSelectSymbol(index);
+          if (symbol.size === "logotype") return;
           const original = { x: symbol.x, y: symbol.y };
           editDrag = { ...identity, tool: "symbol", index, original, position: original, preview: original,
             offset: { x: symbol.x - point.x * 100, y: symbol.y - point.y * 100 } };
-          editor.onSelectSymbol(index);
         } else {
           editDrag = { ...identity, tool: editor.tool };
           applyEdit(event);
@@ -445,7 +446,7 @@ export default function ProductScene({ product, configuration, presentation = fa
         symbolMarker.visible = false;
         if (selected && keyring && editor && keyringSymbolVisibleOn(selected, editor.face)) {
           const position = editDrag?.tool === "symbol" && editDrag.index === editor.selectedSymbol ? editDrag.position : selected;
-          const radius = keyringSymbolRadius(selected.size) + .02;
+          const radius = keyringSymbolRadius(selected) + .02;
           keyring.body.localToWorld(symbolMarker.position.set(position.x / 100, position.y / 100,
             editor.face === "back" ? -.105 : keyring.depth + .105));
           keyring.body.getWorldQuaternion(symbolMarker.quaternion);
