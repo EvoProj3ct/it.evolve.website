@@ -6,7 +6,8 @@ export type KeyringFont = "helvetica" | "rounded" | "condensed" | "inter" | "mon
 export type KeyringFace = "front" | "back";
 export type KeyringPosition = { x: number; y: number };
 export type KeyringLettering = KeyringPosition & { size: KeyringTextSize; orientation: KeyringTextOrientation; relief?: KeyringRelief; font?: KeyringFont };
-export type KeyringSymbolKind = "star" | "smile" | "thumb" | "arcade" | "ghost" | "heart" | "instagram" | "nfc" | "linkedin" | "user" | "link";
+export type KeyringSymbolKind = "star" | "smile" | "thumb" | "arcade" | "ghost" | "heart" | "instagram" | "nfc" | "linkedin" | "user" | "link"
+  | "car" | "euro" | "plane" | "ticket";
 export type KeyringSymbolMode = "outline" | "fill" | "cut";
 export type KeyringSymbolChoice = { kind: KeyringSymbolKind; mode: KeyringSymbolMode; face: KeyringFace; size: KeyringTextSize; relief: KeyringRelief };
 export type KeyringSymbol = KeyringSymbolChoice & KeyringPosition;

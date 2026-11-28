@@ -4,33 +4,36 @@ import {
   keyringSymbolModes, keyringSymbolNames, keyringSymbolSizes, keyringTextSizeNames, type KeyringFace,
   type KeyringRelief, type KeyringSymbolChoice, type KeyringSymbolKind, type KeyringSymbolMode, type KeyringTextSize,
 } from "@evolve/ecommerce-server/keyring-design";
-import { keyringSymbolArtwork } from "./keyringSymbols";
+import { keyringSymbolArtwork, keyringSymbolVisibleOn } from "./keyringSymbols";
 import type { KeyringSymbolDraft } from "./products";
 import styles from "./Shop.module.css";
 
-function SymbolIcon({ kind }: { kind: KeyringSymbolKind }) {
+function SymbolIcon({ kind, mode = "fill" }: { kind: KeyringSymbolKind; mode?: KeyringSymbolMode }) {
   const { outline, details } = keyringSymbolArtwork[kind];
   return <svg viewBox="0 0 100 100" aria-hidden="true" width="25" height="25">
-    <path d={outline} stroke="currentColor" strokeWidth="6" strokeLinejoin="round" fill="none" />
-    {details && <path d={details} fill="currentColor" fillRule="evenodd" />}
+    {mode === "outline" ? <>
+      <path d={outline} stroke="currentColor" strokeWidth="6" strokeLinejoin="round" fill="none" />
+      {details && <path d={details} fill="currentColor" fillRule="evenodd" />}
+    </> : <path d={mode === "cut" ? outline : `${outline} ${details ?? ""}`} fill="currentColor" fillRule="evenodd" />}
   </svg>;
 }
 
-export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onChange }: {
+export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onRemove, onChange }: {
   face: KeyringFace;
   symbols: readonly KeyringSymbolDraft[];
   selection?: number;
   onSelect: (index?: number) => void;
+  onRemove: (index: number) => void;
   onChange: (next: readonly KeyringSymbolDraft[]) => void;
 }) {
-  const onFace = symbols.flatMap((symbol, index) => symbol.face === face ? [{ symbol, index }] : []);
+  const onFace = symbols.flatMap((symbol, index) => keyringSymbolVisibleOn(symbol, face) ? [{ symbol, index }] : []);
   const active = onFace.find(entry => entry.index === selection);
   const full = symbols.length >= keyringSymbolLimit;
 
   function add(kind: KeyringSymbolKind) {
     if (full) return;
     onSelect(symbols.length);
-    onChange([...symbols, { kind, face, mode: "outline", size: "medium", relief: "flat" }]);
+    onChange([...symbols, { kind, face, mode: "fill", size: "medium", relief: "flat" }]);
   }
 
   function update(patch: Partial<KeyringSymbolChoice>) {
@@ -39,7 +42,7 @@ export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onChang
   }
 
   function changeMode(mode: KeyringSymbolMode) {
-    update(mode === "cut" ? { mode, size: keyringCutSymbolSize, relief: "flat" } : { mode });
+    update(mode === "cut" ? { mode, size: keyringCutSymbolSize, relief: "flat" } : { mode, face });
   }
 
   return <>
@@ -54,14 +57,12 @@ export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onChang
       {onFace.length > 1 && <div className={styles.keyringSymbolList} role="group" aria-label="Simboli inseriti su questa faccia">
         {onFace.map(({ symbol, index }) => <button type="button" key={index} aria-pressed={active.index === index}
           aria-label={`Seleziona simbolo ${index + 1}, ${keyringSymbolNames[symbol.kind]}`}
-          onClick={() => onSelect(index)}><SymbolIcon kind={symbol.kind} /><span>{index + 1}</span></button>)}
+          onClick={() => onSelect(index)}><SymbolIcon kind={symbol.kind} mode={symbol.mode} /><span>{index + 1}</span></button>)}
       </div>}
       <div className={styles.keyringSymbolSelection}>
         <strong>{keyringSymbolNames[active.symbol.kind]}</strong>
-        <button type="button" aria-label={`Rimuovi ${keyringSymbolNames[active.symbol.kind]}`} onClick={() => {
-          onChange(symbols.filter((_, index) => index !== active.index));
-          onSelect(undefined);
-        }}><Trash2 size={15} aria-hidden="true" /></button>
+        <button type="button" aria-label={`Rimuovi ${keyringSymbolNames[active.symbol.kind]}`}
+          onClick={() => onRemove(active.index)}><Trash2 size={15} aria-hidden="true" /></button>
       </div>
       <div className={styles.keyringLetterOptions}>
         <label>Modalità<select value={active.symbol.mode} onChange={event => changeMode(event.target.value as KeyringSymbolMode)}>

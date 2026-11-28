@@ -17,7 +17,7 @@ import { LinkerBundleArtwork } from "./LinkerBundleArtwork";
 import { LinkerPile } from "./LinkerPile";
 import { LinkerStoryCarousel } from "./LinkerStoryCarousel";
 import { KeyringSymbolPanel } from "./KeyringSymbolPanel";
-import { layoutKeyringSymbols, saveKeyringSymbolPosition } from "./keyringSymbols";
+import { keyringSymbolVisibleOn, layoutKeyringSymbols, pinKeyringSymbols, removeKeyringSymbol, saveKeyringSymbolPosition } from "./keyringSymbols";
 import { ProductColorPicker } from "./ProductColorPicker";
 import { CartoonNotes } from "./CartoonNotes";
 import { BundleDiscFields, EDiskBundle, EDiskDiscStudio, EDiskGiftIdeas, EDiskRecordDemo, type BundleDisc, type DiscSource } from "./EDiskRecords";
@@ -80,10 +80,11 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const orderLogo = canAttachLogo ? logoAttachment : null;
   const [discSource, setDiscSource] = useState<DiscSource>("ai");
   const presets = isDisk ? DISK_PRESETS : LINKER_PRESETS;
-  const previewConfiguration = useDeferredValue(configuration);
+  const deferredConfiguration = useDeferredValue(configuration);
+  const previewConfiguration = canvasTool === "symbol" || canvasTool === "erase" ? configuration : deferredConfiguration;
   const symbols = configuration.keyring.symbols ?? [];
-  const activeSymbol = symbolSelection !== undefined && symbols[symbolSelection]?.face === face
-    ? symbolSelection : symbols.findLastIndex(symbol => symbol.face === face);
+  const activeSymbol = symbolSelection !== undefined && symbols[symbolSelection] && keyringSymbolVisibleOn(symbols[symbolSelection], face)
+    ? symbolSelection : symbols.findLastIndex(symbol => keyringSymbolVisibleOn(symbol, face));
   const symbolLayout = useMemo(() => layoutKeyringSymbols(configuration), [configuration]);
   const placedSymbols = symbolLayout.filter(symbol => symbol !== null);
   const unplacedSymbols = symbolLayout.length !== placedSymbols.length;
@@ -111,11 +112,19 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
       ...(relief === "raised" && { font: defaultKeyringLettering.font }),
     });
   };
-  const changeText = (value: string) => {
+  const changeText = (value: string, side = face) => {
     const text = cleanKeyringLettering(value);
-    setConfiguration(current => face === "front" ? { ...current, text }
-      : { ...current, keyring: { ...current.keyring, back: { ...current.keyring.back, text } } });
+    setConfiguration(current => {
+      const keyring = !text && current.keyring.symbols?.length
+        ? { ...current.keyring, symbols: pinKeyringSymbols(current) } : current.keyring;
+      return side === "front" ? { ...current, keyring, text }
+        : { ...current, keyring: { ...keyring, back: { ...keyring.back, text } } };
+    });
   };
+  function eraseSymbol(index: number) {
+    setConfiguration(current => removeKeyringSymbol(current, index));
+    setSymbolSelection(undefined);
+  }
   const changeHole = (hole: string) => setConfiguration(current =>
     current.keyring.hole === hole || !keyringHoleName(current.shape, hole) ? current
       : { ...current, keyring: { ...current.keyring, hole } });
@@ -135,7 +144,13 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     onText: changeLettering,
     onSelectSymbol: setSymbolSelection,
     onSymbol: (index, position) => setConfiguration(current => saveKeyringSymbolPosition(current, index, position)),
+    onErase: (side, target) => target === "text" ? changeText("", side) : eraseSymbol(target),
   };
+  const toolHint = isDisk ? "Trascina per ruotare"
+    : canvasTool === "hole" ? "Trascina il foro"
+    : canvasTool === "text" ? (activeText.trim() ? "Trascina la scritta" : "Inserisci una scritta per spostarla")
+    : canvasTool === "symbol" ? (activeSymbol >= 0 ? "Trascina un simbolo" : "Aggiungi un simbolo")
+    : canvasTool === "erase" ? "Clicca sul dettaglio da cancellare" : "Ruota liberamente in 3D";
   function closeToolPanel() {
     const button = toolPanel === "shape" ? shapeTool : toolPanel === "symbol" ? symbolTool : textTool;
     button.current?.focus();
@@ -373,7 +388,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                   <button type="button" ref={symbolTool} aria-expanded={toolPanel === "symbol"}
                     aria-controls={toolPanel === "symbol" ? "keyring-tool-panel" : undefined}
                     onClick={() => setCanvasTool(toolPanel === "symbol" ? "rotate" : "symbol")}><Sparkles size={15} aria-hidden="true" />Simboli</button>
-                  <button type="button" disabled={!activeText} aria-label={face === "front" ? "Cancella la scritta sul fronte" : "Cancella la scritta sul retro"} onClick={() => changeText("")}><Eraser size={15} />Gomma</button>
+                  <button type="button" aria-pressed={canvasTool === "erase"}
+                    onClick={() => setCanvasTool(canvasTool === "erase" ? "rotate" : "erase")}><Eraser size={15} />Gomma</button>
                 </div>
                 {canvasTool === "hole" && <select aria-label="Posizione del foro" value={configuration.keyring.hole} onChange={event => changeHole(event.target.value)}>
                   {keyringHoleOptions(configuration.shape).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
@@ -391,7 +407,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                     </button>
                   ))}
                 </div> : toolPanel === "symbol" ? <KeyringSymbolPanel face={face} symbols={symbols}
-                  selection={activeSymbol} onSelect={setSymbolSelection}
+                  selection={activeSymbol} onSelect={setSymbolSelection} onRemove={eraseSymbol}
                   onChange={symbols => setConfiguration(current => ({ ...current, keyring: { ...current.keyring, symbols } }))} /> : <>
                   <div className={styles.textInput}>
                     <input type="text" value={activeText} maxLength={textLimit(face)} aria-labelledby="keyring-tool-title"
@@ -425,7 +441,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
               Spazio insufficiente per i simboli {symbolLayout.flatMap((symbol, index) => symbol ? [] : [index + 1]).join(", ")}.
               Cambia modalità, riduci i simboli o sposta la scritta.
             </p>}
-            <div className={styles.viewerTools}><span><MoveHorizontal size={16} />{isDisk ? "Trascina per ruotare" : canvasTool === "hole" ? "Trascina il foro" : canvasTool === "text" ? (activeText.trim() ? "Trascina la scritta" : "Inserisci una scritta per spostarla") : canvasTool === "symbol" ? (activeSymbol >= 0 ? "Trascina un simbolo" : "Aggiungi un simbolo") : "Ruota liberamente in 3D"}</span><div>{isDisk && <button type="button" onClick={() => setRecordPlaying(current => !current)} aria-label={recordPlaying ? "Metti in pausa la rotazione dell’anteprima" : "Riprendi la rotazione dell’anteprima"}>{recordPlaying ? <Pause size={16} /> : <Play size={16} />}</button>}<button type="button" onClick={() => setViewReset(value => value + 1)} aria-label="Ripristina la vista 3D"><RotateCcw size={16} /></button></div></div>
+            <div className={styles.viewerTools}><span><MoveHorizontal size={16} />{toolHint}</span><div>{isDisk && <button type="button" onClick={() => setRecordPlaying(current => !current)} aria-label={recordPlaying ? "Metti in pausa la rotazione dell’anteprima" : "Riprendi la rotazione dell’anteprima"}>{recordPlaying ? <Pause size={16} /> : <Play size={16} />}</button>}<button type="button" onClick={() => setViewReset(value => value + 1)} aria-label="Ripristina la vista 3D"><RotateCcw size={16} /></button></div></div>
             <div className={styles.viewerCaption}>{isDisk && <span>Anteprima dimostrativa</span>}<span>Designed by Evolve ↗</span></div>
           </div>
 

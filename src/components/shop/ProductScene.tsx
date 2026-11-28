@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { FontLoader, type Font } from "three/examples/jsm/loaders/FontLoader.js";
-import type { KeyringFace, KeyringPosition } from "@evolve/ecommerce-server/keyring-design";
+import { keyringSymbolRadius, type KeyringFace, type KeyringPosition } from "@evolve/ecommerce-server/keyring-design";
 import { createKeyring, createTurntable, disposeModel, type ProductModel, type RecordAppearance } from "./productModels";
 import type { ProductConfiguration, ProductId } from "./products";
 import { ProductIllustration } from "./ProductIllustration";
 import { KeyringChainPhysics } from "./KeyringChainPhysics";
 import { keyringHoleRadius, keyringHoles, keyringLetteringLayout, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
+import { keyringLetteringContains, keyringSymbolVisibleOn, layoutKeyringSymbols, moveKeyringLettering, moveKeyringSymbol } from "./keyringSymbols";
+import { keyringSymbolContains } from "./keyringSymbolMesh";
 import styles from "./Shop.module.css";
 
 const fontFiles: Record<KeyringTypeface, string> = {
@@ -43,10 +45,23 @@ type Props = {
 
 export type KeyringEditor = {
   face: KeyringFace;
-  tool: "rotate" | "hole" | "text";
+  tool: "rotate" | "hole" | "text" | "symbol" | "erase";
+  selectedSymbol: number;
   onHole: (id: string) => void;
   onText: (face: KeyringFace, position: KeyringPosition) => void;
+  onSelectSymbol: (index: number) => void;
+  onSymbol: (index: number, position: KeyringPosition) => void;
+  onErase: (face: KeyringFace, target: ErasableMark) => void;
 };
+
+type ErasableMark = "text" | number;
+type KeyringModel = NonNullable<ProductModel["keyring"]>;
+type KeyringEdit = { id: number; face: KeyringFace } & (
+  | { tool: "hole"; hole?: string }
+  | { tool: "text"; position?: KeyringPosition }
+  | { tool: "symbol"; index: number; original: KeyringPosition; offset: KeyringPosition; position: KeyringPosition; preview: KeyringPosition }
+  | { tool: "erase"; target: ErasableMark; x: number; y: number }
+);
 
 export default function ProductScene({ product, configuration, presentation = false, playing = true, reset = 0, onError, recordAppearance, recordPresent = true, recordLift = 0, keyringEditor }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -116,11 +131,16 @@ export default function ProductScene({ product, configuration, presentation = fa
     const requestedFonts = new Set<KeyringTypeface>();
     const failedFonts = new Set<KeyringTypeface>();
     let lastConfiguration: ProductConfiguration | null = null;
+    let cancelKeyringEdit: (() => void) | undefined;
     const editMarker = new THREE.Mesh(new THREE.RingGeometry(keyringHoleRadius, .235, 40),
       new THREE.MeshBasicMaterial({ color: "#63d642", side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
     editMarker.renderOrder = 10;
     editMarker.visible = false;
     scene.add(editMarker);
+    const symbolMarker = new THREE.Mesh(new THREE.RingGeometry(.95, 1, 48), editMarker.material);
+    symbolMarker.renderOrder = editMarker.renderOrder;
+    symbolMarker.visible = false;
+    scene.add(symbolMarker);
     const update = (config: ProductConfiguration, force = false) => {
       if (disposed) return;
       targetPrimary.set(config.primary);
@@ -128,6 +148,7 @@ export default function ProductScene({ product, configuration, presentation = fa
       const changed = !lastConfiguration || config.shape !== lastConfiguration.shape || config.text !== lastConfiguration.text
         || config.logo !== lastConfiguration.logo || config.keyring !== lastConfiguration.keyring;
       if (!model || (product === "e-linker" && (changed || force))) {
+        cancelKeyringEdit?.();
         if (product === "e-linker") {
           const needed = new Set<KeyringTypeface>();
           if (config.text.trim()) needed.add(keyringTypeface(config.keyring.front));
@@ -182,7 +203,7 @@ export default function ProductScene({ product, configuration, presentation = fa
     let targetYaw = -.2;
     let manualUntil = 0;
     let drag: { id: number; x: number; y: number; yaw: number; started: boolean; vector: THREE.Vector3; orientation: THREE.Quaternion } | null = null;
-    let editDrag: { id: number; face: KeyringFace; tool: "hole" | "text"; hole?: string; position?: KeyringPosition } | null = null;
+    let editDrag: KeyringEdit | null = null;
     const editRay = new THREE.Raycaster();
     const localRay = new THREE.Ray();
     const facePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1));
@@ -198,38 +219,60 @@ export default function ProductScene({ product, configuration, presentation = fa
         targetOrientation.multiply(flipFace.setFromAxisAngle(axis, Math.PI));
       }
     };
-    function applyEdit(event: PointerEvent) {
-      const keyring = model?.keyring;
-      if (!editDrag || !keyring || !lastConfiguration) return;
-      const config = lastConfiguration;
+    function pointOnFace(event: PointerEvent, keyring: KeyringModel, face: KeyringFace) {
       const bounds = host!.getBoundingClientRect();
-      if (!bounds.width || !bounds.height) return;
-      const back = editDrag.face === "back";
+      if (!bounds.width || !bounds.height) return null;
+      const back = face === "back";
       keyring.body.updateWorldMatrix(true, false);
       editRay.setFromCamera(new THREE.Vector2((event.clientX - bounds.left) * 2 / bounds.width - 1,
         1 - (event.clientY - bounds.top) * 2 / bounds.height), camera);
       localRay.copy(editRay.ray).applyMatrix4(bodyInverse.copy(keyring.body.matrixWorld).invert());
       facePlane.constant = back ? .022 : -keyring.depth - .022;
-      if (!localRay.intersectPlane(facePlane, facePoint)) return;
-      if (editDrag.tool === "hole") {
+      return localRay.intersectPlane(facePlane, facePoint);
+    }
+    function symbolAt(keyring: KeyringModel, face: KeyringFace, point: KeyringPosition) {
+      return keyring.symbols.findIndex(symbol => !!symbol && keyringSymbolVisibleOn(symbol, face) && keyringSymbolContains(symbol, point));
+    }
+    function eraserTarget(event: PointerEvent, keyring: KeyringModel, face: KeyringFace, config: ProductConfiguration): ErasableMark | null {
+      const point = pointOnFace(event, keyring, face);
+      if (!point) return null;
+      const index = symbolAt(keyring, face, point);
+      if (index >= 0) return index;
+      return keyringLetteringContains(config, face, point) ? "text" : null;
+    }
+    function applyEdit(event: PointerEvent) {
+      const keyring = model?.keyring;
+      const edit = editDrag;
+      const config = lastConfiguration;
+      if (!edit || edit.tool === "erase" || !keyring || !config || !pointOnFace(event, keyring, edit.face)) return;
+      const back = edit.face === "back";
+      if (edit.tool === "hole") {
         const candidates = keyringHoles(config.shape);
         const distance = ({ x, y }: KeyringPosition) => (x - facePoint.x) ** 2 + (y - facePoint.y) ** 2;
-        editDrag.hole = candidates.reduce((closest, point) => distance(point) < distance(closest) ? point : closest).id;
+        edit.hole = candidates.reduce((closest, point) => distance(point) < distance(closest) ? point : closest).id;
         return;
       }
-      const lettering = keyring.letters[editDrag.face];
+      if (edit.tool === "symbol") {
+        edit.position = moveKeyringSymbol(config, keyring.symbols, edit.index, edit.position, {
+          x: facePoint.x * 100 + edit.offset.x,
+          y: facePoint.y * 100 + edit.offset.y,
+        });
+        return;
+      }
+      const lettering = keyring.letters[edit.face];
       if (!lettering) return;
       const inscription = back ? config.keyring.back.text : config.text;
-      const style = config.keyring[editDrag.face];
+      const style = config.keyring[edit.face];
       const layout = keyringLetteringLayout(config.shape, style, inscription.trim(), !back && !!config.logo);
       const percent = (value: number, travel: number, previous: number) => travel > 1e-6
         ? Math.round(THREE.MathUtils.clamp(value / travel, -1, 1) * 100) : previous;
-      const x = percent((back ? -1 : 1) * facePoint.x, layout.travelX, style.x);
-      const y = percent(facePoint.y - layout.centerY, layout.travelY, style.y);
-      editDrag.position = { x, y };
+      const target = { x: percent((back ? -1 : 1) * facePoint.x, layout.travelX, style.x),
+        y: percent(facePoint.y - layout.centerY, layout.travelY, style.y) };
+      const { x, y } = moveKeyringLettering(config, edit.face, keyring.symbols, edit.position ?? style, target);
+      edit.position = { x, y };
       lettering.position.x = (back ? -1 : 1) * x * layout.travelX / 100;
       lettering.position.y = layout.centerY + y * layout.travelY / 100;
-      keyring.updateRecess[editDrag.face]?.();
+      keyring.updateRecess[edit.face]?.();
     }
     const trackballPoint = (x: number, y: number) => {
       const bounds = host.getBoundingClientRect();
@@ -239,9 +282,10 @@ export default function ProductScene({ product, configuration, presentation = fa
       point.z = distance <= .5 ? Math.sqrt(1 - distance) : .5 / Math.sqrt(distance);
       return point.normalize();
     };
-    const endDrag = () => {
+    const clearDrag = (keepSymbol = false) => {
       const id = drag?.id ?? editDrag?.id;
-      if (editDrag && model?.keyring && lastConfiguration) {
+      if (editDrag?.tool === "symbol" && !keepSymbol) model?.keyring?.moveSymbol(editDrag.index, editDrag.original);
+      if (editDrag?.tool === "text" && model?.keyring && lastConfiguration) {
         const face = editDrag.face;
         const lettering = model.keyring.letters[face];
         if (lettering) {
@@ -259,15 +303,36 @@ export default function ProductScene({ product, configuration, presentation = fa
       delete host.dataset.dragging;
       if (id !== undefined && host.hasPointerCapture(id)) host.releasePointerCapture(id);
     };
+    const endDrag = () => clearDrag();
+    cancelKeyringEdit = () => { if (editDrag) endDrag(); };
     const pointerDown = (event: PointerEvent) => {
       if (presentation || !event.isPrimary || event.button !== 0 || drag || editDrag) return;
       const editor = stateRef.current.keyringEditor;
       if (freeRotation && editor && editor.tool !== "rotate") {
-        if (!model?.keyring || (editor.tool === "text" && !model.keyring.letters[editor.face])) return;
-        editDrag = { id: event.pointerId, face: editor.face, tool: editor.tool };
+        const keyring = model?.keyring;
+        if (!keyring || !lastConfiguration || (editor.tool === "text" && !keyring.letters[editor.face])) return;
+        const identity = { id: event.pointerId, face: editor.face };
+        if (editor.tool === "erase") {
+          const target = eraserTarget(event, keyring, editor.face, lastConfiguration);
+          if (target === null) return;
+          editDrag = { ...identity, tool: "erase", target, x: event.clientX, y: event.clientY };
+        } else if (editor.tool === "symbol") {
+          const point = pointOnFace(event, keyring, editor.face);
+          if (!point) return;
+          const index = symbolAt(keyring, editor.face, point);
+          const symbol = keyring.symbols[index];
+          if (!symbol) return;
+          const original = { x: symbol.x, y: symbol.y };
+          editDrag = { ...identity, tool: "symbol", index, original, position: original, preview: original,
+            offset: { x: symbol.x - point.x * 100, y: symbol.y - point.y * 100 } };
+          editor.onSelectSymbol(index);
+        } else {
+          editDrag = { ...identity, tool: editor.tool };
+          applyEdit(event);
+        }
+        if (event.pointerType === "mouse") host.focus({ preventScroll: true });
         host.setPointerCapture(event.pointerId);
-        host.dataset.dragging = "true";
-        applyEdit(event);
+        if (editor.tool !== "erase") host.dataset.dragging = "true";
         return;
       }
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw: targetYaw, started: false, vector: trackballPoint(event.clientX, event.clientY), orientation: targetOrientation.clone() };
@@ -294,12 +359,24 @@ export default function ProductScene({ product, configuration, presentation = fa
       if (editDrag?.id === event.pointerId) {
         const edit = editDrag;
         const editor = stateRef.current.keyringEditor;
+        let committedSymbol = false;
         if (event.type === "pointerup") {
           applyEdit(event);
-          if (edit.hole) editor?.onHole(edit.hole);
-          if (edit.position) editor?.onText(edit.face, edit.position);
+          if (edit.tool === "hole" && edit.hole) editor?.onHole(edit.hole);
+          if (edit.tool === "text" && edit.position) editor?.onText(edit.face, edit.position);
+          if (edit.tool === "symbol" && editor &&
+              (edit.position.x !== edit.original.x || edit.position.y !== edit.original.y)) {
+            model?.keyring?.moveSymbol(edit.index, edit.position);
+            editor.onSymbol(edit.index, edit.position);
+            committedSymbol = true;
+          }
+          if (edit.tool === "erase" && model?.keyring && lastConfiguration &&
+              Math.hypot(event.clientX - edit.x, event.clientY - edit.y) <= 9 &&
+              eraserTarget(event, model.keyring, edit.face, lastConfiguration) === edit.target) {
+            editor?.onErase(edit.face, edit.target);
+          }
         }
-        endDrag();
+        clearDrag(committedSymbol);
       } else if (event.pointerId === drag?.id) endDrag();
     };
     host.addEventListener("pointerdown", pointerDown);
@@ -351,13 +428,29 @@ export default function ProductScene({ product, configuration, presentation = fa
         chainPhysics?.step(dt, motion.matches);
         const editor = stateRef.current.keyringEditor;
         const keyring = model.keyring;
+        if (editDrag?.tool === "symbol" && editDrag.preview !== editDrag.position) {
+          keyring?.moveSymbol(editDrag.index, editDrag.position);
+          editDrag.preview = editDrag.position;
+        }
         editMarker.visible = editor?.tool === "hole" && !!keyring && !!lastConfiguration;
         if (editMarker.visible && editor && keyring && lastConfiguration) {
           const holes = keyringHoles(lastConfiguration.shape);
-          const hole = holes.find(point => point.id === (editDrag?.hole ?? lastConfiguration!.keyring.hole)) ?? holes[0];
+          const previewHole = editDrag?.tool === "hole" ? editDrag.hole : undefined;
+          const hole = holes.find(point => point.id === (previewHole ?? lastConfiguration!.keyring.hole)) ?? holes[0];
           keyring.body.localToWorld(editMarker.position.set(hole.x, hole.y, editor.face === "back" ? -.033 : keyring.depth + .033));
           keyring.body.getWorldQuaternion(editMarker.quaternion);
           editMarker.scale.copy(keyring.body.getWorldScale(bodyScale));
+        }
+        const selected = editor?.tool === "symbol" ? keyring?.symbols[editor.selectedSymbol] : null;
+        symbolMarker.visible = false;
+        if (selected && keyring && editor && keyringSymbolVisibleOn(selected, editor.face)) {
+          const position = editDrag?.tool === "symbol" && editDrag.index === editor.selectedSymbol ? editDrag.position : selected;
+          const radius = keyringSymbolRadius(selected.size) + .02;
+          keyring.body.localToWorld(symbolMarker.position.set(position.x / 100, position.y / 100,
+            editor.face === "back" ? -.105 : keyring.depth + .105));
+          keyring.body.getWorldQuaternion(symbolMarker.quaternion);
+          symbolMarker.scale.copy(keyring.body.getWorldScale(bodyScale)).multiplyScalar(radius);
+          symbolMarker.visible = true;
         }
       }
       renderer.render(scene, camera);
@@ -402,11 +495,23 @@ export default function ProductScene({ product, configuration, presentation = fa
         keyringEditor.onHole(holes[(index + holes.length + (left || up ? -1 : 1)) % holes.length].id);
       }
       if (keyringEditor.tool === "text") {
-        const { x, y } = configuration.keyring[keyringEditor.face];
+        const position = configuration.keyring[keyringEditor.face];
         const limit = (n: number) => Math.max(-100, Math.min(100, n));
-        if (event.key === "Home") keyringEditor.onText(keyringEditor.face, { x: 0, y: 0 });
-        else if (left || right || up || down)
-          keyringEditor.onText(keyringEditor.face, { x: limit(x + (left ? -10 : right ? 10 : 0)), y: limit(y + (up ? 10 : down ? -10 : 0)) });
+        const target = event.key === "Home" ? { x: 0, y: 0 }
+          : { x: limit(position.x + (left ? -10 : right ? 10 : 0)), y: limit(position.y + (up ? 10 : down ? -10 : 0)) };
+        if (event.key === "Home" || left || right || up || down) keyringEditor.onText(keyringEditor.face,
+          moveKeyringLettering(configuration, keyringEditor.face, layoutKeyringSymbols(configuration), position, target));
+      }
+      if (keyringEditor.tool === "symbol" && (left || right || up || down)) {
+        const layout = layoutKeyringSymbols(configuration);
+        const index = keyringEditor.selectedSymbol;
+        const symbol = layout[index];
+        if (symbol && keyringSymbolVisibleOn(symbol, keyringEditor.face)) {
+          const direction = keyringEditor.face === "back" ? -1 : 1;
+          const target = { x: symbol.x + direction * (left ? -8 : right ? 8 : 0), y: symbol.y + (up ? 8 : down ? -8 : 0) };
+          const position = moveKeyringSymbol(configuration, layout, index, symbol, target);
+          if (position.x !== symbol.x || position.y !== symbol.y) keyringEditor.onSymbol(index, position);
+        }
       }
       return;
     }
@@ -415,8 +520,16 @@ export default function ProductScene({ product, configuration, presentation = fa
     else if (event.key === "ArrowUp" || event.key === "ArrowDown") controllerRef.current?.rotate(0, (event.key === "ArrowDown" ? 1 : -1) * Math.PI / 12);
     else controllerRef.current?.rotate(0, 0, (event.key.toLowerCase() === "e" ? -1 : 1) * Math.PI / 12);
   };
+  const sceneLabel = presentation ? `Presentazione animata di ${product}`
+    : editorTool === "hole" ? "Posizione del foro. Trascina sul portachiavi o usa le frecce."
+    : editorTool === "text" ? "Posizione della scritta. Trascina sul portachiavi o usa le frecce."
+    : editorTool === "symbol" ? "Posizione dei simboli. Trascina un simbolo o usa le frecce sul simbolo selezionato."
+    : editorTool === "erase" ? "Gomma. Clicca su una scritta, un simbolo o una formina per cancellare."
+    : product === "e-linker" ? "Anteprima e-linker. Trascina in ogni direzione o usa le quattro frecce per ruotare. Q ed E inclinano il modello; Home ripristina la vista."
+    : "Anteprima e-disk. Trascina in orizzontale o usa le frecce sinistra e destra per ruotare; Home ripristina la vista.";
   return <div className={styles.sceneWrap} data-ready={ready && !unavailable}>
-    <div ref={hostRef} className={styles.scene} data-edit-tool={keyringEditor?.tool} data-rotation={product === "e-linker" && !presentation ? "free" : "horizontal"} role={presentation ? "img" : "group"} tabIndex={presentation || (unavailable && !keyringEditor) ? undefined : 0} aria-label={presentation ? `Presentazione animata di ${product}` : keyringEditor?.tool === "hole" ? "Posizione del foro. Trascina sul portachiavi o usa le frecce." : keyringEditor?.tool === "text" ? "Posizione della scritta. Trascina sul portachiavi o usa le frecce." : product === "e-linker" ? "Anteprima e-linker. Trascina in ogni direzione o usa le quattro frecce per ruotare. Q ed E inclinano il modello; Home ripristina la vista." : "Anteprima e-disk. Trascina in orizzontale o usa le frecce sinistra e destra per ruotare; Home ripristina la vista."} onKeyDown={keyboard} />
+    <div ref={hostRef} className={styles.scene} data-edit-tool={editorTool} data-rotation={product === "e-linker" && !presentation ? "free" : "horizontal"}
+      role={presentation ? "img" : "group"} tabIndex={presentation || (unavailable && !keyringEditor) ? undefined : 0} aria-label={sceneLabel} onKeyDown={keyboard} />
     {(!ready || unavailable) && <div className={styles.sceneFallback}><ProductIllustration product={product} configuration={configuration} showChain={!presentation} face={keyringEditor?.face} highlightHole={keyringEditor?.tool === "hole"} /></div>}
     {unavailable && <span className={styles.webglNotice}>Vista illustrata · 3D non disponibile su questo dispositivo</span>}
   </div>;

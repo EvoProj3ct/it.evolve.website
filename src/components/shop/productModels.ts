@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import type { Font } from "three/examples/jsm/loaders/FontLoader.js";
-import type { KeyringFace } from "@evolve/ecommerce-server/keyring-design";
+import type { KeyringFace, KeyringPosition, KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration } from "./products";
 import { keyringDepth, keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetterStackStep, keyringLetteringLayout,
   keyringLogoLayout, keyringOutline, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
@@ -18,6 +18,8 @@ export type ProductModel = {
     depth: number;
     letters: Partial<Record<KeyringFace, THREE.Group>>;
     updateRecess: Partial<Record<KeyringFace, () => void>>;
+    symbols: readonly (KeyringSymbol | null)[];
+    moveSymbol: (index: number, position: KeyringPosition) => void;
   };
 };
 
@@ -130,23 +132,26 @@ function createRecess(primary: THREE.MeshStandardMaterial, lettering: THREE.Grou
   walls.color = primary.color;
   walls.side = THREE.BackSide;
   const outline = new Path2D();
-  const symbolOutlines: Path2D[] = [];
+  const symbolOutlines: { path: Path2D; surface: THREE.Group }[] = [];
   const transform = new THREE.Matrix4();
   const center = resolution / 2;
   const scale = resolution / span;
+  const draw = (path: Path2D, { elements: m }: THREE.Matrix4) => {
+    paint.setTransform(m[0] * scale, -m[1] * scale, m[4] * scale, -m[5] * scale, center + m[12] * scale, center - m[13] * scale);
+    paint.fill(path, "evenodd");
+  };
   const redraw = () => {
     paint.resetTransform();
     paint.fillStyle = "#fff";
     paint.fillRect(0, 0, resolution, resolution);
-    paint.setTransform(scale, 0, 0, -scale, center, center);
     paint.fillStyle = "#000";
-    for (const symbol of symbolOutlines) paint.fill(symbol, "evenodd");
+    for (const { path, surface } of symbolOutlines) {
+      surface.updateMatrix();
+      draw(path, surface.matrix);
+    }
     lettering.updateMatrix();
     text.updateMatrix();
-    const m = transform.multiplyMatrices(lettering.matrix, text.matrix).elements;
-    paint.setTransform(m[0] * scale, -m[1] * scale, m[4] * scale, -m[5] * scale, center + m[12] * scale, center - m[13] * scale);
-    paint.fillStyle = "#000";
-    paint.fill(outline, "evenodd");
+    draw(outline, transform.multiplyMatrices(lettering.matrix, text.matrix));
     mask.needsUpdate = true;
   };
   return { cap, walls, outline, symbolOutlines, redraw };
@@ -154,13 +159,13 @@ function createRecess(primary: THREE.MeshStandardMaterial, lettering: THREE.Grou
 
 const keyringRecessDepth = .036;
 
-function traceRecess(target: Path2D, shapes: THREE.Shape[], x: number, y: number, mirror = 1) {
+function traceRecess(target: Path2D, shapes: THREE.Shape[], x: number, y: number) {
   for (const shape of shapes) {
     const points = shape.extractPoints(12);
     for (const contour of [points.shape, ...points.holes]) {
       if (!contour.length) continue;
-      target.moveTo(contour[0].x * mirror + x, contour[0].y + y);
-      for (const point of contour.slice(1)) target.lineTo(point.x * mirror + x, point.y + y);
+      target.moveTo(contour[0].x + x, contour[0].y + y);
+      for (const point of contour.slice(1)) target.lineTo(point.x + x, point.y + y);
       target.closePath();
     }
   }
@@ -171,6 +176,20 @@ function addRecessWalls(parent: THREE.Group, shapes: THREE.Shape[], material: TH
   walls.groups = walls.groups.filter(group => group.materialIndex === 1);
   for (const group of walls.groups) group.materialIndex = 0;
   add(parent, walls, [material], x, y, -keyringRecessDepth).castShadow = false;
+}
+
+function keyringBaseGeometry(shape: THREE.Shape, depth: number) {
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSegments: 5, steps: 1, bevelSize: .02, bevelThickness: .02, curveSegments: 40 });
+}
+
+function splitKeyringCaps(geometry: THREE.BufferGeometry) {
+  // ExtrudeGeometry emits the lower and upper lid consecutively before the bevel and walls.
+  const [lids, sides] = geometry.groups;
+  const faceVertexCount = lids.count / 2;
+  geometry.clearGroups();
+  geometry.addGroup(lids.start, faceVertexCount, 0);
+  geometry.addGroup(lids.start + faceVertexCount, faceVertexCount, 1);
+  geometry.addGroup(sides.start, sides.count, 2);
 }
 
 export function createKeyring(configuration: ProductConfiguration, fonts: ReadonlyMap<KeyringTypeface, Font>, primary: THREE.MeshStandardMaterial, secondary: THREE.MeshStandardMaterial, onError: (message: string) => void, withChain = true): ProductModel {
@@ -187,19 +206,31 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
   const bore = new THREE.Path();
   bore.absarc(hole.x, hole.y, keyringHoleRadius, 0, Math.PI * 2, true);
   shape.holes.push(bore);
-  const symbols = layoutKeyringSymbols(configuration).filter(symbol => symbol !== null);
-  for (const symbol of symbols) {
+  const symbols = layoutKeyringSymbols(configuration);
+  const positioned = symbols.flatMap((symbol, index) => symbol ? [{ symbol, index }] : []);
+  const symbolMovers = new Map<number, (position: KeyringPosition) => void>();
+  const depth = keyringDepth(configuration.shape);
+  for (const { symbol, index } of positioned) {
     if (symbol.mode !== "cut") continue;
     const mirror = symbol.face === "back" ? -1 : 1;
-    for (const silhouette of keyringSymbolShapes(symbol)) {
-      const holePath = new THREE.Path(silhouette.getPoints().map(point =>
-        new THREE.Vector2(symbol.x / 100 + point.x * mirror, symbol.y / 100 + point.y)));
+    const silhouettes = keyringSymbolShapes(symbol).map(silhouette => silhouette.getPoints());
+    const firstHole = shape.holes.length;
+    const asHole = (points: THREE.Vector2[], position: KeyringPosition) => {
+      const holePath = new THREE.Path(points.map(point =>
+        new THREE.Vector2(position.x / 100 + point.x * mirror, position.y / 100 + point.y)));
       holePath.closePath();
-      shape.holes.push(holePath);
-    }
+      return holePath;
+    };
+    shape.holes.push(...silhouettes.map(points => asHole(points, symbol)));
+    symbolMovers.set(index, position => {
+      silhouettes.forEach((points, offset) => { shape.holes[firstHole + offset] = asHole(points, position); });
+      const next = keyringBaseGeometry(shape, depth);
+      if (Array.isArray(base.material)) splitKeyringCaps(next);
+      base.geometry.dispose();
+      base.geometry = next;
+    });
   }
-  const depth = keyringDepth(configuration.shape);
-  const base = add(body, new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSegments: 5, steps: 1, bevelSize: .02, bevelThickness: .02, curveSegments: 40 }), primary);
+  const base = add(body, keyringBaseGeometry(shape, depth), primary);
   let chain: KeyringChainRig | undefined;
   if (withChain) {
     const chainMetal = new THREE.MeshStandardMaterial({ color: "#b6bfbb", metalness: .92, roughness: .26 });
@@ -238,14 +269,14 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
     const back = face === "back";
     const inscription = (back ? configuration.keyring.back.text : configuration.text).trim();
     const font = fonts.get(keyringTypeface(style));
-    const surfaceSymbols = symbols.filter(symbol => symbol.face === face && symbol.mode !== "cut");
+    const surfaceSymbols = positioned.filter(({ symbol }) => symbol.face === face && symbol.mode !== "cut");
     if ((!inscription || !font) && !surfaceSymbols.length) continue;
     const vertical = style.orientation === "vertical";
     const raised = style.relief === "raised";
     const text = new THREE.Group();
     const lettering = new THREE.Group();
     const textRecessed = !!inscription && !!font && style.relief === "recessed";
-    const recess = textRecessed || surfaceSymbols.some(symbol => symbol.relief === "recessed")
+    const recess = textRecessed || surfaceSymbols.some(({ symbol }) => symbol.relief === "recessed")
       ? createRecess(primary, lettering, text) : undefined;
     const textRecess = textRecessed ? recess : undefined;
     let cursor = 0;
@@ -284,7 +315,7 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
       body.add(lettering);
       letters[face] = lettering;
     }
-    for (const symbol of surfaceSymbols) {
+    for (const { symbol, index } of surfaceSymbols) {
       const shapes = keyringSymbolShapes(symbol);
       const surface = new THREE.Group();
       const embossed = symbol.relief === "raised";
@@ -301,10 +332,14 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
         addRecessWalls(surface, shapes, engraved.walls);
         for (const shape of shapes) {
           const symbolOutline = new Path2D();
-          traceRecess(symbolOutline, [shape], symbol.x / 100, symbol.y / 100, back ? -1 : 1);
-          engraved.symbolOutlines.push(symbolOutline);
+          traceRecess(symbolOutline, [shape], 0, 0);
+          engraved.symbolOutlines.push({ path: symbolOutline, surface });
         }
       }
+      symbolMovers.set(index, ({ x, y }) => {
+        surface.position.set(x / 100, y / 100, surface.position.z);
+        engraved?.redraw();
+      });
     }
     if (recess) {
       caps[face] = recess.cap;
@@ -313,20 +348,20 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
     }
   }
   if (caps.front !== primary || caps.back !== primary) {
-    // ExtrudeGeometry emits the lower and upper lid consecutively before the bevel and walls.
-    const [lids, sides] = base.geometry.groups;
-    const faceVertexCount = lids.count / 2;
-    base.geometry.clearGroups();
-    base.geometry.addGroup(lids.start, faceVertexCount, 0);
-    base.geometry.addGroup(lids.start + faceVertexCount, faceVertexCount, 1);
-    base.geometry.addGroup(sides.start, sides.count, 2);
+    splitKeyringCaps(base.geometry);
     base.material = [caps.back, caps.front, primary];
   }
+  const visibleSymbols = symbols.slice();
+  let dot: THREE.Mesh | undefined;
+  const updateDot = () => {
+    if (dot) dot.visible = !visibleSymbols.some(symbol => symbol && (symbol.mode === "cut" || symbol.face === "front") && symbolCoversPoint(symbol, 1.45, -.95));
+  };
   if (configuration.shape === "rectangle") {
-    if (Math.hypot(hole.x - 1.45, hole.y + .95) > .3 &&
-        !symbols.some(symbol => (symbol.mode === "cut" || symbol.face === "front") && symbolCoversPoint(symbol, 1.45, -.95))) {
-      const dot = new THREE.MeshStandardMaterial({ color: "#829ba3", roughness: .48, metalness: .06 });
-      add(body, new THREE.CircleGeometry(.025, 16), dot, 1.45, -.95, .154).castShadow = false;
+    if (Math.hypot(hole.x - 1.45, hole.y + .95) > .3) {
+      const dotMaterial = new THREE.MeshStandardMaterial({ color: "#829ba3", roughness: .48, metalness: .06 });
+      dot = add(body, new THREE.CircleGeometry(.025, 16), dotMaterial, 1.45, -.95, .154);
+      dot.castShadow = false;
+      updateDot();
     }
   }
   const logo = configuration.logo;
@@ -363,7 +398,14 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
   // La centratura segue il corpo, senza inseguire l'oscillazione della catena.
   body.position.sub(new THREE.Box3().setFromObject(base).getCenter(new THREE.Vector3()));
   group.scale.setScalar(1.12);
-  return { group, chain, keyring: { body, depth, letters, updateRecess } };
+  const moveSymbol = (index: number, position: KeyringPosition) => {
+    const symbol = visibleSymbols[index];
+    if (!symbol || (symbol.x === position.x && symbol.y === position.y)) return;
+    symbolMovers.get(index)?.(position);
+    visibleSymbols[index] = { ...symbol, ...position };
+    updateDot();
+  };
+  return { group, chain, keyring: { body, depth, letters, updateRecess, symbols: visibleSymbols, moveSymbol } };
 }
 
 export function disposeModel(root: THREE.Object3D, sharedMaterials: THREE.Material[] = []) {

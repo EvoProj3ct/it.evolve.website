@@ -18,6 +18,7 @@ export const keyringSymbolNames = Object.freeze({
   star: "Stella", smile: "Smile", thumb: "Pollice in su", arcade: "Mangiapunti arcade",
   ghost: "Fantasmino", heart: "Cuore · Mi piace", instagram: "Instagram", nfc: "NFC",
   linkedin: "LinkedIn", user: "Profilo", link: "Collegamento",
+  car: "Auto", euro: "Euro", plane: "Aereo", ticket: "Biglietto",
 });
 export const keyringSymbolKinds = Object.freeze(Object.keys(keyringSymbolNames));
 export const keyringSymbolModeNames = Object.freeze({ outline: "Contorno", fill: "Riempimento", cut: "Formina" });

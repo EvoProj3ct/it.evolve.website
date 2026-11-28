@@ -1,6 +1,6 @@
 import { Path, Shape, ShapeUtils, Vector2 } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { keyringSymbolWidths, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
+import { keyringSymbolWidths, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
 import { keyringSymbolArtwork, keyringSymbolStroke } from "./keyringSymbols";
 
 const contoursByPath = new Map<string, Vector2[][][]>();
@@ -29,6 +29,20 @@ function offsetContour(points: Vector2[], distance: number) {
     const join = incoming.add(outgoing).normalize();
     return point.clone().addScaledVector(join, distance / Math.max(.48, join.dot(outgoing)));
   });
+}
+
+export function keyringSymbolContains(symbol: KeyringSymbol, point: KeyringPosition) {
+  const width = keyringSymbolWidths[symbol.size];
+  const x = 50 + (point.x - symbol.x / 100) * (symbol.face === "back" ? -100 : 100) / width;
+  const y = 50 - (point.y - symbol.y / 100) * 100 / width;
+  if (x < 0 || x > 100 || y < 0 || y > 100) return false;
+  const [[outline]] = symbolContours(keyringSymbolArtwork[symbol.kind].outline);
+  let inside = false;
+  for (let i = 0, previous = outline.length - 1; i < outline.length; previous = i++) {
+    const a = outline[previous], b = outline[i];
+    if ((a.y > y) !== (b.y > y) && x < a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)) inside = !inside;
+  }
+  return inside;
 }
 
 export function keyringSymbolShapes(symbol: KeyringSymbol): Shape[] {
