@@ -29,6 +29,8 @@ export const keyringSymbolModeNames: Readonly<Record<KeyringSymbolMode, string>>
 export const keyringSymbolModes: readonly KeyringSymbolMode[];
 export const keyringSymbolFaces: readonly KeyringFace[];
 export const keyringSymbolLimit: number;
+export const keyringSymbolSizes: readonly ["medium", "large"];
+export const keyringCutSymbolSize: "medium";
 export const keyringSymbolWidths: Readonly<Record<KeyringTextSize, number>>;
 export const keyringHoleRadius: number;
 export function keyringOutline(shape: KeyringShape): KeyringPosition[];

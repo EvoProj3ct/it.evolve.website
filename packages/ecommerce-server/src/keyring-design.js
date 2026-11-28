@@ -24,6 +24,8 @@ export const keyringSymbolModeNames = Object.freeze({ outline: "Contorno", fill:
 export const keyringSymbolModes = Object.freeze(Object.keys(keyringSymbolModeNames));
 export const keyringSymbolFaces = Object.freeze(["front", "back"]);
 export const keyringSymbolLimit = 4;
+export const keyringSymbolSizes = Object.freeze(["medium", "large"]);
+export const keyringCutSymbolSize = "medium";
 export const keyringSymbolWidths = Object.freeze({ small: .43, medium: .61, large: .81 });
 export const keyringSymbolRadius = (size) => keyringSymbolWidths[size] * .63 + .02;
 export const defaultKeyringLettering = Object.freeze({ size: "medium", orientation: "horizontal", relief: "flat", font: "helvetica", x: 0, y: 0 });
@@ -199,7 +201,9 @@ export function keyringSymbolFitsSurface(shape, holeId, symbol) {
   const centerX = x / 100, centerY = y / 100;
   const radius = keyringSymbolRadius(symbol.size);
   const cut = symbol.mode === "cut";
-  if (cut && (symbol.size !== "small" || symbol.relief !== "flat" || Math.hypot(centerX, centerY) < .81 + radius))
+  // Earlier saved carts may still contain small cutouts.
+  if (cut && ((symbol.size !== keyringCutSymbolSize && symbol.size !== "small") || symbol.relief !== "flat"
+      || Math.hypot(centerX, centerY) < .81 + radius))
     return false;
   const holes = keyringHoles(shape);
   const hole = holes.find(point => point.id === holeId) ?? holes[0];

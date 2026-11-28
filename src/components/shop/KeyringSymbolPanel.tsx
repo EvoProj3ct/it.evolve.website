@@ -1,11 +1,11 @@
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
 import {
-  keyringReliefNames, keyringReliefs, keyringSymbolKinds, keyringSymbolLimit, keyringSymbolModeNames,
-  keyringSymbolModes, keyringSymbolNames, keyringTextSizeNames, keyringTextSizes, type KeyringFace,
+  keyringCutSymbolSize, keyringReliefNames, keyringReliefs, keyringSymbolKinds, keyringSymbolLimit, keyringSymbolModeNames,
+  keyringSymbolModes, keyringSymbolNames, keyringSymbolSizes, keyringTextSizeNames, type KeyringFace,
   type KeyringRelief, type KeyringSymbolChoice, type KeyringSymbolKind, type KeyringSymbolMode, type KeyringTextSize,
 } from "@evolve/ecommerce-server/keyring-design";
 import { keyringSymbolArtwork } from "./keyringSymbols";
+import type { KeyringSymbolDraft } from "./products";
 import styles from "./Shop.module.css";
 
 function SymbolIcon({ kind }: { kind: KeyringSymbolKind }) {
@@ -16,19 +16,20 @@ function SymbolIcon({ kind }: { kind: KeyringSymbolKind }) {
   </svg>;
 }
 
-export function KeyringSymbolPanel({ face, symbols, onChange }: {
+export function KeyringSymbolPanel({ face, symbols, selection, onSelect, onChange }: {
   face: KeyringFace;
-  symbols: readonly KeyringSymbolChoice[];
-  onChange: (next: readonly KeyringSymbolChoice[]) => void;
+  symbols: readonly KeyringSymbolDraft[];
+  selection?: number;
+  onSelect: (index?: number) => void;
+  onChange: (next: readonly KeyringSymbolDraft[]) => void;
 }) {
-  const [selection, setSelection] = useState<number>();
   const onFace = symbols.flatMap((symbol, index) => symbol.face === face ? [{ symbol, index }] : []);
-  const active = onFace.find(entry => entry.index === selection) ?? onFace.at(-1);
+  const active = onFace.find(entry => entry.index === selection);
   const full = symbols.length >= keyringSymbolLimit;
 
   function add(kind: KeyringSymbolKind) {
     if (full) return;
-    setSelection(symbols.length);
+    onSelect(symbols.length);
     onChange([...symbols, { kind, face, mode: "outline", size: "medium", relief: "flat" }]);
   }
 
@@ -38,7 +39,7 @@ export function KeyringSymbolPanel({ face, symbols, onChange }: {
   }
 
   function changeMode(mode: KeyringSymbolMode) {
-    update(mode === "cut" ? { mode, size: "small", relief: "flat" } : { mode });
+    update(mode === "cut" ? { mode, size: keyringCutSymbolSize, relief: "flat" } : { mode });
   }
 
   return <>
@@ -53,13 +54,13 @@ export function KeyringSymbolPanel({ face, symbols, onChange }: {
       {onFace.length > 1 && <div className={styles.keyringSymbolList} role="group" aria-label="Simboli inseriti su questa faccia">
         {onFace.map(({ symbol, index }) => <button type="button" key={index} aria-pressed={active.index === index}
           aria-label={`Seleziona simbolo ${index + 1}, ${keyringSymbolNames[symbol.kind]}`}
-          onClick={() => setSelection(index)}><SymbolIcon kind={symbol.kind} /><span>{index + 1}</span></button>)}
+          onClick={() => onSelect(index)}><SymbolIcon kind={symbol.kind} /><span>{index + 1}</span></button>)}
       </div>}
       <div className={styles.keyringSymbolSelection}>
         <strong>{keyringSymbolNames[active.symbol.kind]}</strong>
         <button type="button" aria-label={`Rimuovi ${keyringSymbolNames[active.symbol.kind]}`} onClick={() => {
           onChange(symbols.filter((_, index) => index !== active.index));
-          setSelection(undefined);
+          onSelect(undefined);
         }}><Trash2 size={15} aria-hidden="true" /></button>
       </div>
       <div className={styles.keyringLetterOptions}>
@@ -68,9 +69,10 @@ export function KeyringSymbolPanel({ face, symbols, onChange }: {
         </select></label>
         <label>Grandezza<select value={active.symbol.size} disabled={active.symbol.mode === "cut"}
           onChange={event => update({ size: event.target.value as KeyringTextSize })}>
-          {keyringTextSizes.map(size => <option key={size} value={size}>{keyringTextSizeNames[size]}</option>)}
+          {(active.symbol.mode === "cut" ? [keyringCutSymbolSize] : keyringSymbolSizes)
+            .map(size => <option key={size} value={size}>{keyringTextSizeNames[size]}</option>)}
         </select></label>
-        {active.symbol.mode === "cut" ? <p className={styles.keyringSymbolHint}>Ritaglio piccolo vicino al bordo, visibile da entrambe le facce.</p>
+        {active.symbol.mode === "cut" ? <p className={styles.keyringSymbolHint}>Ritaglio vicino al bordo, visibile da entrambe le facce.</p>
           : <label>Rilievo<select value={active.symbol.relief} onChange={event => update({ relief: event.target.value as KeyringRelief })}>
             {keyringReliefs.map(relief => <option key={relief} value={relief}>{keyringReliefNames[relief]}</option>)}
           </select></label>}

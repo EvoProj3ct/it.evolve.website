@@ -1,17 +1,18 @@
 import type { ProductId } from "@/lib/ecommerce/product-visibility";
-import { defaultKeyringLettering, keyringHoleOptions, keyringShapeNames, keyringShapes, type KeyringLettering, type KeyringShape, type KeyringSymbolChoice } from "@evolve/ecommerce-server/keyring-design";
+import { defaultKeyringLettering, keyringHoleOptions, keyringShapeNames, keyringShapes, type KeyringLettering, type KeyringPosition, type KeyringShape, type KeyringSymbolChoice } from "@evolve/ecommerce-server/keyring-design";
 import { shopPaymentFaq } from "./shopPaymentFaq";
 
 export type { ProductId } from "@/lib/ecommerce/product-visibility";
 export type { KeyringShape } from "@evolve/ecommerce-server/keyring-design";
 export type LogoAsset = { name: string; kind: "svg" | "image"; data: string };
+export type KeyringSymbolDraft = KeyringSymbolChoice & { position?: KeyringPosition };
 export type ProductConfiguration = {
   primary: string;
   secondary: string;
   shape: KeyringShape;
   text: string;
   logo: LogoAsset | null;
-  keyring: { hole: string; front: KeyringLettering; back: KeyringLettering & { text: string }; symbols?: readonly KeyringSymbolChoice[] };
+  keyring: { hole: string; front: KeyringLettering; back: KeyringLettering & { text: string }; symbols?: readonly KeyringSymbolDraft[] };
 };
 
 // Palette dimostrativa: non rappresenta ancora la disponibilità dei filamenti.

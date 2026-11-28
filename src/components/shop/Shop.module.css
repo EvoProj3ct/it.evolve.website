@@ -199,6 +199,14 @@
   font-size: 13px;
   line-height: 1.55;
 }
+.logoBundleNotice a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .fileInput { display: none; }
 .uploadButton { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 45px; margin-top: 20px; padding: 9px 12px; border: 1px dashed #728f61; background: transparent; font-size: 11px; text-align: left; }
 .uploadButton > svg:last-child { margin-left: auto; }
@@ -609,14 +617,16 @@
 .linkerBespokeCopy p + p { margin-top: 14px; }
 .linkerBespokeCopy strong { color: var(--shop-ink); font-weight: 600; }
 .linkerBespokeImage {
+  --edge-fade: clamp(10px, 1.7vw, 30px);
   grid-column: 1;
   grid-row: 1;
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid #e2e8d9;
-  border-radius: 18px;
-  background: #f0f5ea;
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent);
+  mask-composite: intersect;
 }
 .productPage[data-product="e-linker"] .resources { padding-block: clamp(80px, 6vw, 118px); background: #f0f5ea; }
 .productPage[data-product="e-linker"] .resources h2 > span { color: #72c94f; }

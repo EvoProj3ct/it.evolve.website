@@ -3,7 +3,7 @@ import {
   type KeyringFace, type KeyringPosition, type KeyringSymbol, type KeyringSymbolChoice, type KeyringSymbolKind,
 } from "@evolve/ecommerce-server/keyring-design";
 import { keyringLetteringLayout, keyringLogoLayout } from "./keyringGeometry";
-import type { ProductConfiguration } from "./products";
+import type { KeyringSymbolDraft, ProductConfiguration } from "./products";
 
 export const keyringSymbolStroke = .036;
 
@@ -65,17 +65,40 @@ function candidates(configuration: ProductConfiguration, symbol: KeyringSymbolCh
   return points;
 }
 
+function inscriptionOn(configuration: ProductConfiguration, face: KeyringFace) {
+  return (face === "back" ? configuration.keyring.back.text : configuration.text).trim();
+}
+
+function letteringMark(configuration: ProductConfiguration, face: KeyringFace, inscription: string, position?: KeyringPosition) {
+  const back = face === "back";
+  const lettering = { ...configuration.keyring[face], ...position };
+  const { x, y, width, height, rotation } = keyringLetteringLayout(configuration.shape, lettering, inscription, !back && !!configuration.logo);
+  return { x: back ? -x : x, y, width: rotation ? height : width, height: rotation ? width : height };
+}
+
 function surfaceMarks(configuration: ProductConfiguration, face: KeyringFace) {
   const back = face === "back";
   const logo = !back && !!configuration.logo;
-  const inscription = (back ? configuration.keyring.back.text : configuration.text).trim();
+  const inscription = inscriptionOn(configuration, face);
   const marks = [];
-  if (inscription) {
-    const { x, y, width, height, rotation } = keyringLetteringLayout(configuration.shape, configuration.keyring[face], inscription, logo);
-    marks.push({ x: back ? -x : x, y, width: rotation ? height : width, height: rotation ? width : height });
-  }
+  if (inscription) marks.push(letteringMark(configuration, face, inscription));
   if (logo) marks.push({ x: 0, ...keyringLogoLayout(configuration.shape, !!inscription) });
   return marks;
+}
+
+function clearsMark(symbol: KeyringSymbol, mark: ReturnType<typeof letteringMark>) {
+  const dx = Math.max(0, Math.abs(symbol.x / 100 - mark.x) - mark.width / 2);
+  const dy = Math.max(0, Math.abs(symbol.y / 100 - mark.y) - mark.height / 2);
+  return Math.hypot(dx, dy) >= keyringSymbolRadius(symbol.size) + .07;
+}
+
+function fitsAmongMarks(symbol: KeyringSymbol, marks: ReturnType<typeof surfaceMarks>, others: readonly (KeyringSymbol | null)[]) {
+  return marks.every(mark => clearsMark(symbol, mark)) && others.every(other => !other || !keyringSymbolsOverlap(symbol, other));
+}
+
+function placeSymbol(choice: KeyringSymbolDraft, { x, y }: KeyringPosition): KeyringSymbol {
+  const { kind, mode, face, size, relief } = choice;
+  return { kind, mode, face, size, relief, x, y };
 }
 
 export function layoutKeyringSymbols(configuration: ProductConfiguration, choices = configuration.keyring.symbols ?? []) {
@@ -85,21 +108,86 @@ export function layoutKeyringSymbols(configuration: ProductConfiguration, choice
   const results: (KeyringSymbol | null)[] = choices.map(() => null);
   const indices = choices.map((_, index) => index)
     .sort((a, b) => Number(choices[b].mode === "cut") - Number(choices[a].mode === "cut"));
+  const markList = (choice: KeyringSymbolChoice) => choice.mode === "cut" ? [...marks.front, ...marks.back] : marks[choice.face];
+  // Keep the positions chosen by the user before assigning room to new or displaced symbols.
   for (const index of indices) {
     const choice = choices[index];
-    const radius = keyringSymbolRadius(choice.size) + .07;
-    const occupied = choice.mode === "cut" ? [...marks.front, ...marks.back] : marks[choice.face];
-    const point = candidates(configuration, choice).find(({ x, y }) =>
-      occupied.every(mark => Math.hypot(Math.max(0, Math.abs(x / 100 - mark.x) - mark.width / 2),
-        Math.max(0, Math.abs(y / 100 - mark.y) - mark.height / 2)) >= radius)
-      && placed.every(other => !keyringSymbolsOverlap({ ...choice, x, y }, other)));
-    if (point) {
-      const symbol = { ...choice, ...point };
-      results[index] = symbol;
-      placed.push(symbol);
-    }
+    if (!choice.position) continue;
+    const symbol = placeSymbol(choice, choice.position);
+    if (!keyringSymbolFitsSurface(configuration.shape, configuration.keyring.hole, symbol)
+      || !fitsAmongMarks(symbol, markList(choice), placed)) continue;
+    results[index] = symbol;
+    placed.push(symbol);
+  }
+  for (const index of indices) {
+    if (results[index]) continue;
+    const choice = choices[index];
+    const occupied = markList(choice);
+    const point = candidates(configuration, choice).find(point => fitsAmongMarks(placeSymbol(choice, point), occupied, placed));
+    if (!point) continue;
+    const symbol = placeSymbol(choice, point);
+    results[index] = symbol;
+    placed.push(symbol);
   }
   return results;
+}
+
+function symbolPositionConstraint(configuration: ProductConfiguration, layout: readonly (KeyringSymbol | null)[], index: number) {
+  const choice = layout[index];
+  if (!choice) return () => false;
+  const marks = choice.mode === "cut"
+    ? [...surfaceMarks(configuration, "front"), ...surfaceMarks(configuration, "back")]
+    : surfaceMarks(configuration, choice.face);
+  const others = layout.filter((_, otherIndex) => otherIndex !== index);
+  return (position: KeyringPosition) => {
+    const symbol = { ...choice, ...position };
+    return keyringSymbolFitsSurface(configuration.shape, configuration.keyring.hole, symbol) && fitsAmongMarks(symbol, marks, others);
+  };
+}
+
+// Step along the drag so even a fast pointer move cannot jump over an obstacle.
+function constrainMovement(from: KeyringPosition, target: KeyringPosition, fits: (position: KeyringPosition) => boolean) {
+  const dx = target.x - from.x, dy = target.y - from.y;
+  const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3);
+  let result = from;
+  for (let step = 1; step <= steps; step++) {
+    const position = { x: Math.round(from.x + dx * step / steps), y: Math.round(from.y + dy * step / steps) };
+    if (!fits(position)) break;
+    result = position;
+  }
+  return result;
+}
+
+export function moveKeyringSymbol(configuration: ProductConfiguration, layout: readonly (KeyringSymbol | null)[],
+  index: number, from: KeyringPosition, target: KeyringPosition) {
+  const bound = (coordinate: number) => Math.max(-200, Math.min(200, Math.round(coordinate)));
+  return constrainMovement(from, { x: bound(target.x), y: bound(target.y) }, symbolPositionConstraint(configuration, layout, index));
+}
+
+export function saveKeyringSymbolPosition(configuration: ProductConfiguration, index: number, position: KeyringPosition): ProductConfiguration {
+  const choices = configuration.keyring.symbols;
+  if (!choices) return configuration;
+  const layout = layoutKeyringSymbols(configuration);
+  if (!symbolPositionConstraint(configuration, layout, index)(position)) return configuration;
+  return { ...configuration, keyring: { ...configuration.keyring,
+    // Pin the other valid positions as well, so moving one symbol does not disturb the others.
+    symbols: choices.map((choice, choiceIndex) => {
+      const current = layout[choiceIndex];
+      return choiceIndex === index ? { ...choice, position }
+        : current ? { ...choice, position: { x: current.x, y: current.y } } : choice;
+    }),
+  } };
+}
+
+export function moveKeyringLettering(configuration: ProductConfiguration, face: KeyringFace, layout: readonly (KeyringSymbol | null)[],
+  from: KeyringPosition, target: KeyringPosition) {
+  const obstacles = layout.filter(symbol => symbol && (symbol.face === face || symbol.mode === "cut"));
+  if (!obstacles.length) return target;
+  const inscription = inscriptionOn(configuration, face);
+  return constrainMovement(from, target, position => {
+    const mark = letteringMark(configuration, face, inscription, position);
+    return obstacles.every(symbol => !symbol || clearsMark(symbol, mark));
+  });
 }
 
 export function symbolView(symbol: KeyringSymbol, face: KeyringFace, originX: number, originY: number, factor: number) {

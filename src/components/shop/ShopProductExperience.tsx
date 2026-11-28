@@ -17,7 +17,7 @@ import { LinkerBundleArtwork } from "./LinkerBundleArtwork";
 import { LinkerPile } from "./LinkerPile";
 import { LinkerStoryCarousel } from "./LinkerStoryCarousel";
 import { KeyringSymbolPanel } from "./KeyringSymbolPanel";
-import { layoutKeyringSymbols } from "./keyringSymbols";
+import { layoutKeyringSymbols, saveKeyringSymbolPosition } from "./keyringSymbols";
 import { ProductColorPicker } from "./ProductColorPicker";
 import { CartoonNotes } from "./CartoonNotes";
 import { BundleDiscFields, EDiskBundle, EDiskDiscStudio, EDiskGiftIdeas, EDiskRecordDemo, type BundleDisc, type DiscSource } from "./EDiskRecords";
@@ -56,7 +56,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const [configuration, setConfiguration] = useState<ProductConfiguration>(() => defaultConfiguration(product));
   const [logoAttachment, setLogoAttachment] = useState<LogoAsset | null>(null);
   const [face, setFace] = useState<KeyringFace>("front");
-  const [canvasTool, setCanvasTool] = useState<KeyringEditor["tool"] | "shape" | "symbol">("rotate");
+  const [canvasTool, setCanvasTool] = useState<KeyringEditor["tool"] | "shape">("rotate");
+  const [symbolSelection, setSymbolSelection] = useState<number>();
   const shapeTool = useRef<HTMLButtonElement>(null);
   const textTool = useRef<HTMLButtonElement>(null);
   const symbolTool = useRef<HTMLButtonElement>(null);
@@ -80,6 +81,9 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const [discSource, setDiscSource] = useState<DiscSource>("ai");
   const presets = isDisk ? DISK_PRESETS : LINKER_PRESETS;
   const previewConfiguration = useDeferredValue(configuration);
+  const symbols = configuration.keyring.symbols ?? [];
+  const activeSymbol = symbolSelection !== undefined && symbols[symbolSelection]?.face === face
+    ? symbolSelection : symbols.findLastIndex(symbol => symbol.face === face);
   const symbolLayout = useMemo(() => layoutKeyringSymbols(configuration), [configuration]);
   const placedSymbols = symbolLayout.filter(symbol => symbol !== null);
   const unplacedSymbols = symbolLayout.length !== placedSymbols.length;
@@ -123,7 +127,15 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
       hole: keyringHoleName(shape, current.keyring.hole) ? current.keyring.hole : keyringHoleOptions(shape)[0].id,
     },
   }));
-  const canvasEditor: KeyringEditor = { face, tool: canvasTool === "shape" || canvasTool === "symbol" ? "rotate" : canvasTool, onHole: changeHole, onText: changeLettering };
+  const canvasEditor: KeyringEditor = {
+    face,
+    tool: canvasTool === "shape" ? "rotate" : canvasTool,
+    selectedSymbol: activeSymbol,
+    onHole: changeHole,
+    onText: changeLettering,
+    onSelectSymbol: setSymbolSelection,
+    onSymbol: (index, position) => setConfiguration(current => saveKeyringSymbolPosition(current, index, position)),
+  };
   function closeToolPanel() {
     const button = toolPanel === "shape" ? shapeTool : toolPanel === "symbol" ? symbolTool : textTool;
     button.current?.focus();
@@ -378,7 +390,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                       <span aria-hidden="true">{shape.symbol}</span>{shape.name}
                     </button>
                   ))}
-                </div> : toolPanel === "symbol" ? <KeyringSymbolPanel face={face} symbols={configuration.keyring.symbols ?? []}
+                </div> : toolPanel === "symbol" ? <KeyringSymbolPanel face={face} symbols={symbols}
+                  selection={activeSymbol} onSelect={setSymbolSelection}
                   onChange={symbols => setConfiguration(current => ({ ...current, keyring: { ...current.keyring, symbols } }))} /> : <>
                   <div className={styles.textInput}>
                     <input type="text" value={activeText} maxLength={textLimit(face)} aria-labelledby="keyring-tool-title"
@@ -412,7 +425,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
               Spazio insufficiente per i simboli {symbolLayout.flatMap((symbol, index) => symbol ? [] : [index + 1]).join(", ")}.
               Cambia modalità, riduci i simboli o sposta la scritta.
             </p>}
-            <div className={styles.viewerTools}><span><MoveHorizontal size={16} />{isDisk ? "Trascina per ruotare" : canvasTool === "hole" ? "Trascina il foro" : canvasTool === "text" ? (activeText.trim() ? "Trascina la scritta" : "Inserisci una scritta per spostarla") : "Ruota liberamente in 3D"}</span><div>{isDisk && <button type="button" onClick={() => setRecordPlaying(current => !current)} aria-label={recordPlaying ? "Metti in pausa la rotazione dell’anteprima" : "Riprendi la rotazione dell’anteprima"}>{recordPlaying ? <Pause size={16} /> : <Play size={16} />}</button>}<button type="button" onClick={() => setViewReset(value => value + 1)} aria-label="Ripristina la vista 3D"><RotateCcw size={16} /></button></div></div>
+            <div className={styles.viewerTools}><span><MoveHorizontal size={16} />{isDisk ? "Trascina per ruotare" : canvasTool === "hole" ? "Trascina il foro" : canvasTool === "text" ? (activeText.trim() ? "Trascina la scritta" : "Inserisci una scritta per spostarla") : canvasTool === "symbol" ? (activeSymbol >= 0 ? "Trascina un simbolo" : "Aggiungi un simbolo") : "Ruota liberamente in 3D"}</span><div>{isDisk && <button type="button" onClick={() => setRecordPlaying(current => !current)} aria-label={recordPlaying ? "Metti in pausa la rotazione dell’anteprima" : "Riprendi la rotazione dell’anteprima"}>{recordPlaying ? <Pause size={16} /> : <Play size={16} />}</button>}<button type="button" onClick={() => setViewReset(value => value + 1)} aria-label="Ripristina la vista 3D"><RotateCcw size={16} /></button></div></div>
             <div className={styles.viewerCaption}>{isDisk && <span>Anteprima dimostrativa</span>}<span>Designed by Evolve ↗</span></div>
           </div>
 
@@ -448,7 +461,10 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                     <button type="button" onClick={() => { uploadSequence.current++; setUploading(false); setLogoAttachment(null); setUploadError(""); }}
                       aria-label="Rimuovi il logo"><X size={15} /></button></div>}
                   {uploadError && <p className={styles.error} role="alert">{uploadError}</p>}
-                </> : <p className={styles.logoBundleNotice}>Prendi il <strong>bundle da 20 in su</strong> per caricare il tuo logo e avere un design su misura.</p>}
+                </> : <p className={styles.logoBundleNotice}>
+                  Prendi il <strong>bundle da 20 in su</strong> per caricare il tuo logo e avere un design su misura.{" "}
+                  <a href="#design-su-misura">Scopri come <ArrowUpRight size={13} aria-hidden="true" /></a>
+                </p>}
               </div>
             </>}
             {sceneError && <p className={styles.error} role="status">{sceneError}</p>}
@@ -489,15 +505,15 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
         </div>
       </section>
 
-      {!isDisk && <section className={styles.linkerBespoke} aria-labelledby="linker-bespoke-title">
+      {!isDisk && <section id="design-su-misura" className={styles.linkerBespoke} aria-labelledby="linker-bespoke-title">
         <div className={styles.linkerBespokeCopy}>
-          <h2 id="linker-bespoke-title">Disegnato su misura per te<span>.</span></h2>
+          <h2 id="linker-bespoke-title">Affidati<span>.</span></h2>
           <p>Dal <strong>bundle da 20 portachiavi</strong>, un designer specializzato Evolve rielabora il logo che hai caricato per valorizzarlo nella stampa 3D. Il disegno può dare forma a tutto il portachiavi.</p>
           <p>Dopo l’ordine riceverai una proposta in <strong>I tuoi Design</strong>, la sezione del profilo in arrivo. Da lì potrai approvarla o chiedere correzioni.</p>
           <p>Le prime <strong>due revisioni sono incluse</strong>. Potrai chiederne altre senza limiti, con un piccolo supplemento per ciascuna.</p>
         </div>
-        <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura.webp"
-          alt="Due e-linker su misura, a forma di pneumatico e di racchetta da tennis, accanto ai rispettivi bozzetti"
+        <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura-bianco-viola.webp"
+          alt="Due e-linker su misura, uno a forma di pneumatico nero e uno a forma di racchetta viola, accanto ai rispettivi bozzetti"
           width={1536} height={1024} sizes="(max-width: 860px) 90vw, (max-width: 1600px) 42vw, 700px" />
       </section>}
 
