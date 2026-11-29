@@ -542,7 +542,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
           <p>Dopo l’ordine riceverai una proposta in <strong>I tuoi Design</strong>, la sezione del profilo in arrivo. Da lì potrai approvarla o chiedere correzioni.</p>
           <p>Le prime <strong>due revisioni sono incluse</strong>. Potrai chiederne altre senza limiti, con un piccolo supplemento per ciascuna.</p>
         </div>
-        <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura-inquadratura-ampia.webp"
+        <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura-schizzo.webp"
           alt="Due e-linker su misura, uno a forma di pneumatico nero e uno a forma di racchetta viola, accanto ai rispettivi bozzetti"
           width={1536} height={1024} sizes="(max-width: 860px) 90vw, (max-width: 1600px) 42vw, 700px" />
       </section>}
