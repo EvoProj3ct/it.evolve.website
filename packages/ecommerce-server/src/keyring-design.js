@@ -1,3 +1,34 @@
+// Anteprime sRGB campionate dalla palette digitale del PLA Matte Elegoo (gamma UE).
+export const keyringMatteColors = Object.freeze({
+  black: { name: "Nero carbone", hex: "#090909" },
+  white: { name: "Bianco gesso", hex: "#F6F6F6" },
+  grey: { name: "Grigio ardesia", hex: "#969799" },
+  ruby: { name: "Rosso rubino", hex: "#BB2C2E" },
+  navy: { name: "Blu inchiostro", hex: "#2D3F6F" },
+  ice: { name: "Azzurro ghiaccio", hex: "#B3F3FD" },
+  teal: { name: "Verde laguna", hex: "#74CDC7" },
+  mint: { name: "Menta pastello", hex: "#DBEBBA" },
+  yellow: { name: "Giallo mimosa", hex: "#F7D863" },
+  lavender: { name: "Lavanda", hex: "#9D85D1" },
+  pink: { name: "Rosa petalo", hex: "#F9C2D5" },
+  beige: { name: "Sabbia chiara", hex: "#F4E0B8" },
+  brown: { name: "Cacao", hex: "#805947" },
+  orange: { name: "Mandarino", hex: "#F78D52" },
+});
+
+const legacyKeyringColorNames = new Map([
+  ["#E9F0ED", "Ghiaccio"], ["#F5F1E8", "Bianco latte"], ["#BAC3BF", "Grigio perla"],
+  ["#829BA3", "Titanio"], ["#49504E", "Grafite"], ["#263C42", "Ardesia"], ["#171B19", "Nero"],
+  ["#202D5A", "Blu notte"], ["#2C7A62", "Petrolio"], ["#114928", "Foresta"], ["#578B60", "Salvia"],
+  ["#72C94F", "Verde Evolve"], ["#D7C4A0", "Sabbia"], ["#795442", "Cacao"],
+  ["#BC634A", "Terracotta"], ["#8567C1", "Viola Evolve"],
+]);
+
+export function keyringColorName(hex) {
+  const code = hex.toUpperCase();
+  return Object.values(keyringMatteColors).find(color => color.hex === code)?.name ?? legacyKeyringColorNames.get(code);
+}
+
 export const keyringShapeNames = Object.freeze({
   rectangle: "Rettangolo", square: "Quadrato", circle: "Cerchio", triangle: "Triangolo",
   ellipse: "Ellisse", heart: "Cuore", star: "Stella", hexagon: "Esagono", cube: "Cubetto",

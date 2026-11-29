@@ -6,7 +6,7 @@ import { orderGroups, orderProgressFor } from "@/lib/ecommerce/order-progress";
 import { ProductMark } from "./ProductMark";
 import { LinkerBundleArtwork } from "./LinkerBundleArtwork";
 import { OrderPaymentBadge, OrderProgress } from "./OrderProgress";
-import { ProjectDownloadLinks } from "./ShopProjects";
+import { ProjectPreview } from "./ShopProjects";
 import styles from "./Storefront.module.css";
 
 function OrderProductMarks({ order }: { order: CustomerOrderListItem }) {
@@ -48,7 +48,7 @@ export function ShopOrderCards({ items, formatDate }: {
             <div className={styles.orderCardProgress}><OrderProgress order={order} compact /></div>
           </Link>
           {order.projects?.some(project => project.hasStl) && <div className={styles.orderProjectLinks}>
-            {order.projects.map((project, index) => <ProjectDownloadLinks key={project.id} project={project} onlyStl
+            {order.projects.map((project, index) => <ProjectPreview key={project.id} project={project}
               lineNumber={order.projects!.length > 1 ? index + 1 : undefined} />)}
           </div>}
         </article>)}

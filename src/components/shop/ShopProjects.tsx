@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Download, RefreshCw } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { ArrowRight, Download, Eye, RefreshCw } from "lucide-react";
+import { keyringColorName } from "@evolve/ecommerce-server/keyring-design";
 import { projectSchema, projectsSchema, type KeyringProject, type ProjectFiles } from "@/lib/ecommerce/contracts";
 import { errorText, storefrontGet, storefrontMutate } from "@/lib/ecommerce/browser";
 import { shopApi, useShopStore } from "@/lib/ecommerce/shop-store";
@@ -21,22 +23,36 @@ const phaseLabels = {
   approved: "Approvato", failed: "File da verificare",
 } as const;
 
-export function ProjectDownloadLinks({ project, stlLabel = "Scarica STL", onlyStl = false, lineNumber }: {
-  project: ProjectFiles; stlLabel?: string; onlyStl?: boolean; lineNumber?: number;
+export function ProjectColors({ baseColor, detailColor }: { baseColor: string; detailColor: string }) {
+  return <dl className={projects.colorGrid}>
+    {([["Base", baseColor], ["Scritta e simboli", detailColor]] as const).map(([label, color]) => {
+      return <div key={label}><dt>{label}</dt><dd><i style={{ backgroundColor: color }} aria-hidden="true" />
+        {keyringColorName(color) ?? "Colore personalizzato"}</dd></div>;
+    })}
+  </dl>;
+}
+
+export function ProjectPreview({ project, lineNumber, label = "Visualizza progetto" }: {
+  project: ProjectFiles; lineNumber?: number; label?: string;
 }) {
-  const path = `/api/ecommerce/v1/projects/${project.id}/file`;
+  const panelId = useId();
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!project.hasStl) return null;
   const suffix = lineNumber === undefined ? "" : ` · ${lineNumber}`;
-  const files = [
-    ...(project.hasStl ? [{ key: "stl", label: project.hasDetailStl ? "STL base" : stlLabel }] : []),
-    ...(project.hasDetailStl ? [{ key: "detail", label: "STL dettagli" }] : []),
-    ...(!onlyStl && project.hasColors ? [{ key: "colors", label: "Scheda colori" }] : []),
-    ...(!onlyStl && project.hasLogo ? [{ key: "logo", label: "Scarica logo" }] : []),
-  ];
-  if (!files.length) return null;
-  return <div className={projects.files}>{files.map(file => <a key={file.key} href={`${path}?asset=${file.key}`}
-    className={common.textLink} title={`${file.label} · ${project.title}`}>
-    <Download size={15} aria-hidden="true" />{file.label}{suffix}
-  </a>)}</div>;
+  return <div className={projects.preview}>
+    <button type="button" className={common.textLink} aria-expanded={open} aria-controls={panelId} onClick={() => {
+      setFailed(false);
+      setOpen(!open);
+    }}><Eye size={16} aria-hidden="true" />{open ? "Chiudi anteprima" : label}{suffix}</button>
+    <div id={panelId} hidden={!open}>
+      {open && (failed ? <p role="status">Anteprima momentaneamente indisponibile.</p> : <figure>
+        <Image unoptimized src={`/api/ecommerce/v1/projects/${project.id}/file?asset=preview`} width={720} height={265}
+          alt={`Fronte e retro di ${project.title}`} onError={() => setFailed(true)} />
+        <figcaption><span>Fronte</span><span>Retro</span></figcaption>
+      </figure>)}
+    </div>
+  </div>;
 }
 
 function ProjectReview({ project, onChanged }: { project: KeyringProject; onChanged: (next: KeyringProject) => void }) {
@@ -133,12 +149,13 @@ export function ShopProjects() {
             <h3>{project.title}</h3>
             <Link href={`/account/ordini/${project.orderId}`} className={common.textLink}>{project.orderNumber} <ArrowRight size={14} /></Link>
           </div><span>{phaseLabels[project.phase]}</span></header>
-          <dl className={projects.colorGrid}>
-            {([["Base", project.baseColor], ["Scritta e simboli", project.detailColor]] as const).map(([label, color]) =>
-              <div key={label}><dt>{label}</dt><dd><i style={{ backgroundColor: color }} aria-hidden="true" />{color}</dd></div>)}
-          </dl>
-          <ProjectDownloadLinks project={project} stlLabel={project.custom && project.phase === "designing" ? "Scarica STL di partenza" :
-            project.phase === "awaiting_approval" ? "Scarica STL della proposta" : "Scarica STL"} />
+          <ProjectColors baseColor={project.baseColor} detailColor={project.detailColor} />
+          <ProjectPreview key={`${project.id}:${project.revision}`} project={project}
+            label={project.phase === "awaiting_approval" ? "Visualizza proposta" : project.custom && project.phase === "designing"
+              ? "Visualizza la base di partenza" : undefined} />
+          {project.hasLogo && <a className={common.textLink} href={`/api/ecommerce/v1/projects/${project.id}/file?asset=logo`}>
+            <Download size={15} aria-hidden="true" />Scarica il logo caricato
+          </a>}
           {!!project.corrections.length && <details>
             <summary>Correzioni inviate</summary>
             <ol>{project.corrections.map((note, index) => <li key={index}>{note}</li>)}</ol>

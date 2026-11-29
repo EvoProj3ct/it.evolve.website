@@ -107,7 +107,7 @@ export const reviewProjectSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve"), revision: integer }).strict(),
   z.object({ action: z.literal("revise"), revision: integer, note: z.string().trim().min(1).max(1000) }).strict(),
 ]);
-export const projectAssetSchema = z.enum(["stl", "detail", "colors", "logo"]);
+export const projectAssetSchema = z.enum(["preview", "logo"]);
 export type KeyringProject = z.infer<typeof projectSchema>;
 export type ProjectFiles = z.infer<typeof projectFilesSchema>;
 export const orderSummarySchema = z.object({ id: publicIdSchema, number: text(80), revision: integer, placedAt: date, operationalStatus: operationalStatusSchema, designStatus: z.enum(["designing", "awaiting_approval", "approved"]).optional(), paymentStatus: paymentStatusSchema, fulfillmentStatus: fulfillmentStatusSchema, deliveryPhase: z.enum(["ready_for_pickup", "shipped", "delivered"]).optional(), deliveryMode: z.enum(["shipping", "pickup", "service"]).optional(), totals: totalsSchema, payment: paymentSummary.optional() }).strict();

@@ -4,7 +4,12 @@
 .card > header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px; }
 .card h3 { margin: 0 0 6px; font-size: 20px; }
 .card > header > span { padding: 6px 12px; border-radius: 20px; background: #ebf3e6; color: #37583a; font-size: 13px; }
-.files, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.preview { display: grid; width: min(100%, 600px); gap: 8px; min-width: 0; }
+.preview > button { justify-self: start; }
+.preview figure { margin: 0; overflow: hidden; background: #f1f6ef; border: 1px solid #d7e4ce; border-radius: 12px; }
+.preview img { display: block; width: 100%; height: auto; }
+.preview figcaption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0 10px; font-size: 12px; color: #37583a; text-align: center; }
 .card details { overflow-wrap: anywhere; line-height: 1.6; }
 .card details li { white-space: pre-wrap; }
 .review { display: grid; justify-items: start; gap: 12px; border-top: 1px solid #d7e4ce; padding-top: 16px; }
@@ -13,5 +18,5 @@
 .colorGrid > div { padding: 11px; min-width: 0; }
 .colorGrid > div + div { border-left: 1px solid #d7e4ce; }
 .colorGrid dt { font-size: 12px; overflow-wrap: anywhere; }
-.colorGrid dd { display: flex; align-items: center; gap: 7px; margin: 5px 0 0; font: 12px monospace; }
+.colorGrid dd { display: flex; align-items: center; gap: 7px; margin: 5px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 .colorGrid i { width: 15px; height: 15px; flex: none; border: 1px solid #18282038; border-radius: 3px; }

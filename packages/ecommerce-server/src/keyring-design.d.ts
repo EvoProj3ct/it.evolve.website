@@ -1,3 +1,6 @@
+export const keyringMatteColors: Readonly<Record<"black" | "white" | "grey" | "ruby" | "navy" | "ice" | "teal" | "mint" | "yellow" | "lavender" | "pink" | "beige" | "brown" | "orange", { readonly name: string; readonly hex: string }>>;
+export function keyringColorName(hex: string): string | undefined;
+
 export type KeyringShape = "rectangle" | "square" | "circle" | "triangle" | "ellipse" | "heart" | "star" | "hexagon" | "cube";
 export type KeyringTextSize = "small" | "medium" | "large";
 export type KeyringTextOrientation = "horizontal" | "vertical";

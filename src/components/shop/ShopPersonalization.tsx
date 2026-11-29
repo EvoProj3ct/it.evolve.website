@@ -1,16 +1,17 @@
 import type { PersonalizationSummary } from "@/lib/ecommerce/contracts";
 import { linkerBundleSize } from "@evolve/ecommerce-server/keyring-offers";
-import { keyringDesignLabels } from "@evolve/ecommerce-server/keyring-design";
+import { keyringColorName, keyringDesignLabels } from "@evolve/ecommerce-server/keyring-design";
 
-export function PersonalizationText({ value, quantity = 1 }: { value: PersonalizationSummary; quantity?: number }) {
+export function PersonalizationText({ value, quantity = 1, showColors = true }: { value: PersonalizationSummary; quantity?: number; showColors?: boolean }) {
   const details = value.details;
   const bundleSize = linkerBundleSize(details?.kind);
   const secondary = details && "secondaryColor" in details ? details.secondaryColor : undefined;
   const label = details?.kind === "e-disk-disc" ? "Titolo" : "Scritta";
   const design = details && "shape" in details ? keyringDesignLabels(details.shape, value.inscription, details) : undefined;
+  const colorLabel = (color: string) => design ? keyringColorName(color) ?? "Colore personalizzato" : color;
   return <small>{[
-    value.color && `Colore ${value.color}`,
-    secondary && `Secondario ${secondary}`,
+    showColors && value.color && `Colore ${colorLabel(value.color)}`,
+    showColors && secondary && `Secondario ${colorLabel(secondary)}`,
     !design && value.inscription && `${label} «${value.inscription}»`,
     bundleSize && `${bundleSize} portachiavi per confezione`,
     bundleSize && quantity > 1 && `${(bundleSize * quantity).toLocaleString("it-IT")} portachiavi in tutto`,

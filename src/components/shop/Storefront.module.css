@@ -178,6 +178,7 @@
 :is(.orderGroup, .orderProgress, .orderCount)[data-section="design_review"] { --status-ink: #765429; --status-border: #d7bd8e; --status-paper: #faf5e9; }
 :is(.orderGroup, .orderProgress, .orderCount)[data-section="design_approved"] { --status-ink: #35653a; --status-border: #a6c6a1; --status-paper: #eef7eb; }
 .orderProjectLinks { display: flex; flex-wrap: wrap; gap: 5px 16px; padding: 2px 12px 13px; }
+.orderLineInfo { display: grid; flex: 1; gap: 10px; min-width: 0; }
 :is(.orderGroup, .orderProgress, .orderCount)[data-section="progress"] { --status-ink: #2d695f; --status-border: #9dc4ba; --status-paper: #eef8f5; }
 :is(.orderGroup, .orderProgress, .orderCount)[data-section="pickup"] { --status-ink: #654925; --status-border: #cdb68e; --status-paper: #fcf6ea; }
 :is(.orderGroup, .orderProgress, .orderCount)[data-section="shipping"] { --status-ink: #2c5481; --status-border: #90b4dc; --status-paper: #eff6fd; }
@@ -259,9 +260,9 @@
 .totals > div:last-child { padding-top: 18px; border-top: 1px solid #dbe6d0; color: #36562a; font-size: 18px; }
 .addresses { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 19rem),1fr)); align-items: start; gap: 14px; margin-block: 28px 15px; }
 .addressCard { min-width: 0; padding: clamp(16px, 2.5vw, 25px); border: 1px solid #d5e1cf; border-radius: 18px; background: #f9fcf7; }
-.addressCard h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding-bottom: 13px; border-bottom: 1px solid #e1eadc; color: #234632; font-size: 16px; font-weight: 600; }
+.addressCard h3 { display: flex; align-items: center; gap: 10px; margin: 0; padding-bottom: 13px; border-bottom: 1px solid #e1eadc; color: #234632; font-size: 16px; font-weight: 600; }
 .addressCard h3 svg { flex: none; color: #507951; }
-.addressCard dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 8.5rem),1fr)); gap: 14px 18px; margin: 0; }
+.addressCard dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 8.5rem),1fr)); gap: 14px 18px; margin: 0; padding-block-start: clamp(16px, 1.5vw, 22px); }
 .addressCard dt { margin-bottom: 4px; color: #50664e; font-size: 11px; font-weight: 600; }
 .addressCard dd { margin: 0; color: #23382b; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .addressWide { grid-column: 1 / -1; }

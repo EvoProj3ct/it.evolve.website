@@ -11,7 +11,7 @@ import { OrderAddresses } from "./ShopAddress";
 import { ShopTracking } from "./ShopTracking";
 import { ShopOrderCards } from "./ShopOrderCards";
 import { OrderProgress } from "./OrderProgress";
-import { ProjectDownloadLinks } from "./ShopProjects";
+import { ProjectColors, ProjectPreview } from "./ShopProjects";
 import { PaymentReturnFeedback } from "./PaymentReturnFeedback";
 import { forgetStripeCheckout, rememberStripeCheckout, type ShopPaymentReturn } from "./stripeCheckoutReturn";
 import { usePaymentReturn } from "./usePaymentReturn";
@@ -188,13 +188,28 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
       {progressOrder && <OrderProgress order={progressOrder} />}
       {(order.designStatus || !!order.projects?.length) && <div className={styles.orderProjectLinks}>
         <Link href="/account/progetti" className={common.textLink}>I tuoi progetti <ArrowRight size={14} /></Link>
-        {order.projects?.map((project, index) => <ProjectDownloadLinks key={project.id} project={project}
-          lineNumber={order.projects!.length > 1 ? index + 1 : undefined} />)}
       </div>}
       <div className={styles.detailGrid}>
         <section className={styles.orderSection}>
           <h2>Le tue scelte<span>.</span></h2>
-          <div className={styles.quoteLines}>{order.lines.map(line => <div key={line.lineId}><span>{line.title}<small>{line.quantity} × {money(line.price.unitMinor)} · {line.price.taxMode === "inclusive" ? "IVA inclusa" : "IVA esclusa"}</small>{line.personalization && <PersonalizationText value={line.personalization} />}</span><strong>{money(line.totals.grossMinor)}</strong></div>)}</div>
+          <div className={styles.quoteLines}>{order.lines.map(line => {
+            const personalization = line.personalization;
+            const details = personalization?.details;
+            const baseColor = personalization?.color;
+            const colors = details && "shape" in details && baseColor
+              ? { baseColor, detailColor: details.secondaryColor } : null;
+            const project = order.projects?.find(entry => entry.lineId === line.lineId);
+            return <div key={line.lineId}>
+              <div className={styles.orderLineInfo}>
+                <span>{line.title}<small>{line.quantity} × {money(line.price.unitMinor)} · {line.price.taxMode === "inclusive" ? "IVA inclusa" : "IVA esclusa"}</small>
+                  {personalization && <PersonalizationText value={personalization} showColors={!colors} />}
+                </span>
+                {colors && <ProjectColors {...colors} />}
+                {project && <ProjectPreview project={project} />}
+              </div>
+              <strong>{money(line.totals.grossMinor)}</strong>
+            </div>;
+          })}</div>
           <dl className={styles.totals}><div><dt>Imponibile</dt><dd>{money(order.totals.netMinor)}</dd></div><div><dt>IVA</dt><dd>{money(order.totals.taxMinor)}</dd></div>{order.discount && <div><dt>Sconto incluso · {order.discount.code} ({order.discount.percent}%)</dt><dd>−{money(order.discount.amountMinor)}</dd></div>}<div><dt>Totale</dt><dd>{money(order.totals.grossMinor)}</dd></div></dl>
           <OrderAddresses billing={order.billing} shipping={order.shipping} />
           {order.fulfillmentSelections.map(selection => <p className={styles.notice} key={selection.optionPublicId}><strong>{selection.label}</strong><br />{selection.details}</p>)}
