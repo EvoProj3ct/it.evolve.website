@@ -95,7 +95,7 @@ export const fulfillmentStatusSchema = z.enum(["unfulfilled", "in_progress", "pa
 const paymentSummary = z.object({ paidMinor: integer, refundedMinor: integer, paidAt: date.optional(), method: text(80).optional(), requiresReview: z.boolean() }).strict();
 const projectFilesSchema = z.object({
   id: publicIdSchema, lineId: publicIdSchema, title: text(200),
-  hasStl: z.boolean(), hasColors: z.boolean(), hasLogo: z.boolean(),
+  hasStl: z.boolean(), hasDetailStl: z.boolean().optional(), hasColors: z.boolean(), hasLogo: z.boolean(),
 }).strict();
 export const projectSchema = projectFilesSchema.extend({
   orderId: publicIdSchema, orderNumber: text(80), phase: z.enum(["generating", "designing", "awaiting_approval", "approved", "failed"]),
@@ -107,7 +107,7 @@ export const reviewProjectSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve"), revision: integer }).strict(),
   z.object({ action: z.literal("revise"), revision: integer, note: z.string().trim().min(1).max(1000) }).strict(),
 ]);
-export const projectAssetSchema = z.enum(["stl", "colors", "logo"]);
+export const projectAssetSchema = z.enum(["stl", "detail", "colors", "logo"]);
 export type KeyringProject = z.infer<typeof projectSchema>;
 export type ProjectFiles = z.infer<typeof projectFilesSchema>;
 export const orderSummarySchema = z.object({ id: publicIdSchema, number: text(80), revision: integer, placedAt: date, operationalStatus: operationalStatusSchema, designStatus: z.enum(["designing", "awaiting_approval", "approved"]).optional(), paymentStatus: paymentStatusSchema, fulfillmentStatus: fulfillmentStatusSchema, deliveryPhase: z.enum(["ready_for_pickup", "shipped", "delivered"]).optional(), deliveryMode: z.enum(["shipping", "pickup", "service"]).optional(), totals: totalsSchema, payment: paymentSummary.optional() }).strict();

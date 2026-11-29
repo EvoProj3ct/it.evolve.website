@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import type { Font } from "three/examples/jsm/loaders/FontLoader.js";
-import type { KeyringFace, KeyringPosition, KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
+import { keyringSymbolBackingRatio, keyringSymbolHasBacking, type KeyringFace, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration } from "./products";
 import { keyringDepth, keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetterStackStep, keyringLetteringLayout,
   keyringLogoLayout, keyringOutline, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
@@ -319,15 +319,22 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
       const shapes = keyringSymbolShapes(symbol);
       const surface = new THREE.Group();
       const embossed = symbol.relief === "raised";
+      const raisedDepth = .075;
+      const backing = keyringSymbolHasBacking(symbol) ? raisedDepth * keyringSymbolBackingRatio : 0;
       const engraved = symbol.relief === "recessed" ? recess : undefined;
       const z = .02 + (engraved ? 0 : embossed ? -.002 : .001);
       surface.position.set(symbol.x / 100, symbol.y / 100, back ? -z : depth + z);
       if (back) surface.rotation.y = Math.PI;
       body.add(surface);
+      if (backing) {
+        const silhouette = keyringSymbolShapes({ ...symbol, mode: "cut" });
+        const underlay = new THREE.ExtrudeGeometry(silhouette, { depth: backing, bevelEnabled: false, curveSegments: 12 });
+        add(surface, underlay, secondary).castShadow = true;
+      }
       const geometry = embossed
-        ? new THREE.ExtrudeGeometry(shapes, { depth: .075, bevelEnabled: false, curveSegments: 12 })
+        ? new THREE.ExtrudeGeometry(shapes, { depth: raisedDepth - backing, bevelEnabled: false, curveSegments: 12 })
         : new THREE.ShapeGeometry(shapes, 12);
-      add(surface, geometry, secondary, 0, 0, engraved ? -keyringRecessDepth : 0).castShadow = embossed;
+      add(surface, geometry, secondary, 0, 0, engraved ? -keyringRecessDepth : backing).castShadow = embossed;
       if (engraved) {
         addRecessWalls(surface, shapes, engraved.walls);
         for (const shape of shapes) {

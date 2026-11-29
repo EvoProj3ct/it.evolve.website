@@ -39,6 +39,8 @@ export const keyringSymbolSizeNames: Readonly<Record<KeyringSymbolSize, string>>
 export const keyringCutSymbolSize: "medium";
 export const keyringLogotypeWidthLimits: Readonly<{ min: number; max: number }>;
 export const keyringSymbolWidths: Readonly<Record<KeyringTextSize, number>>;
+export const keyringSymbolBackingRatio: number;
+export function keyringSymbolHasBacking(symbol: Pick<KeyringSymbolChoice, "kind" | "mode" | "relief">): boolean;
 export const keyringHoleRadius: number;
 export function keyringOutline(shape: KeyringShape): KeyringPosition[];
 export function keyringDepth(shape: KeyringShape): number;

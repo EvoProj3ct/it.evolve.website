@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { KeyringFace } from "@evolve/ecommerce-server/keyring-design";
+import { keyringSymbolHasBacking, type KeyringFace } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration, ProductId } from "./products";
 import { keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetteringLayout, keyringLogoLayout, keyringOutline, keyringTypeface } from "./keyringGeometry";
 import { keyringSymbolArtwork, layoutKeyringSymbols, symbolView } from "./keyringSymbols";
@@ -86,6 +86,9 @@ export function ProductIllustration({ product, configuration, showChain = true, 
             {symbol.mode === "outline" ? <>
               <path d={outline} stroke={configuration.secondary} strokeWidth={strokeWidth} strokeLinejoin="round" />
               {details && <path d={details} fill={configuration.secondary} fillRule="evenodd" />}
+            </> : keyringSymbolHasBacking(symbol) ? <>
+              <path d={outline} fill={configuration.secondary} />
+              {details && <path d={details} fill="#111" fillOpacity=".22" fillRule="evenodd" />}
             </> : <path d={`${outline} ${details ?? ""}`} fill={configuration.secondary} fillRule="evenodd" />}
           </g>;
         })}

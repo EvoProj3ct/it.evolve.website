@@ -189,7 +189,7 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
       {(order.designStatus || !!order.projects?.length) && <div className={styles.orderProjectLinks}>
         <Link href="/account/progetti" className={common.textLink}>I tuoi progetti <ArrowRight size={14} /></Link>
         {order.projects?.map((project, index) => <ProjectDownloadLinks key={project.id} project={project}
-          stlLabel={order.projects!.length > 1 ? `Scarica STL · ${index + 1}` : "Scarica STL"} />)}
+          lineNumber={order.projects!.length > 1 ? index + 1 : undefined} />)}
       </div>}
       <div className={styles.detailGrid}>
         <section className={styles.orderSection}>

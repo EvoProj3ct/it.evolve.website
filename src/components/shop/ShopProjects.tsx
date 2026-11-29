@@ -21,19 +21,21 @@ const phaseLabels = {
   approved: "Approvato", failed: "File da verificare",
 } as const;
 
-export function ProjectDownloadLinks({ project, stlLabel = "Scarica STL", onlyStl = false }: {
-  project: ProjectFiles; stlLabel?: string; onlyStl?: boolean;
+export function ProjectDownloadLinks({ project, stlLabel = "Scarica STL", onlyStl = false, lineNumber }: {
+  project: ProjectFiles; stlLabel?: string; onlyStl?: boolean; lineNumber?: number;
 }) {
   const path = `/api/ecommerce/v1/projects/${project.id}/file`;
+  const suffix = lineNumber === undefined ? "" : ` · ${lineNumber}`;
   const files = [
-    ...(project.hasStl ? [{ key: "stl", label: stlLabel }] : []),
+    ...(project.hasStl ? [{ key: "stl", label: project.hasDetailStl ? "STL base" : stlLabel }] : []),
+    ...(project.hasDetailStl ? [{ key: "detail", label: "STL dettagli" }] : []),
     ...(!onlyStl && project.hasColors ? [{ key: "colors", label: "Scheda colori" }] : []),
     ...(!onlyStl && project.hasLogo ? [{ key: "logo", label: "Scarica logo" }] : []),
   ];
   if (!files.length) return null;
   return <div className={projects.files}>{files.map(file => <a key={file.key} href={`${path}?asset=${file.key}`}
     className={common.textLink} title={`${file.label} · ${project.title}`}>
-    <Download size={15} aria-hidden="true" />{file.label}
+    <Download size={15} aria-hidden="true" />{file.label}{suffix}
   </a>)}</div>;
 }
 

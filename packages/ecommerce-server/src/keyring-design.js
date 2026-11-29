@@ -124,6 +124,9 @@ export const keyringSymbolSizeNames = Object.freeze({ ...keyringTextSizeNames, l
 export const keyringCutSymbolSize = "medium";
 export const keyringLogotypeWidthLimits = Object.freeze({ min: 96, max: 420 });
 export const keyringSymbolWidths = Object.freeze({ small: .43, medium: .61, large: .81 });
+export const keyringSymbolBackingRatio = .55;
+export const keyringSymbolHasBacking = ({ kind, mode, relief }) =>
+  kind === "instagram" && mode === "fill" && relief === "raised";
 export const keyringSymbolWidth = (symbol) => symbol.size === "logotype"
   ? (symbol.widthHundredths ?? 0) / 100 : keyringSymbolWidths[symbol.size];
 export function keyringSymbolRadius(symbol) {

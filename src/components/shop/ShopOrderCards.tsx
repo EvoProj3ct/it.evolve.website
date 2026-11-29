@@ -49,7 +49,7 @@ export function ShopOrderCards({ items, formatDate }: {
           </Link>
           {order.projects?.some(project => project.hasStl) && <div className={styles.orderProjectLinks}>
             {order.projects.map((project, index) => <ProjectDownloadLinks key={project.id} project={project} onlyStl
-              stlLabel={order.projects!.length > 1 ? `Scarica STL · ${index + 1}` : "Scarica STL"} />)}
+              lineNumber={order.projects!.length > 1 ? index + 1 : undefined} />)}
           </div>}
         </article>)}
       </section>;
