@@ -3,11 +3,19 @@ import { getVercelOidcToken } from "@vercel/oidc";
 import { z } from "zod";
 import { cartCountSchema, cartSchema, checkoutOptionsSchema, orderGroupSchema, orderSchema, ordersSchema, paymentSchema, placeOrderSchema, placedOrderSchema, publicIdSchema, quoteInputSchema, quoteSchema, saveCartSchema, startPaymentSchema } from "@/lib/ecommerce/contracts";
 import { storefrontAuth } from "./storefront-auth";
+import { projectAssetSchema, projectSchema, projectsSchema, reviewProjectSchema } from "@/lib/ecommerce/contracts";
 import { storefrontLegal } from "./storefront-legal";
 import { commerceBoundary, commerceJson, CommerceServiceError, limitedJson, parseInput, query } from "./ecommerce-http";
 
 const empty = z.object({}).strict();
 const cursor = z.object({ cursor: publicIdSchema.optional(), group: orderGroupSchema.optional() }).strict();
+const projectFile = z.union([
+  z.object({ url: z.url().refine(value => {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.endsWith(".r2.cloudflarestorage.com") && !url.username && !url.password;
+  }) }).strict(),
+  z.object({ logo: z.string().max(65536).regex(/^[A-Za-z0-9+/]+={0,2}$/) }).strict(),
+]);
 const operations = {
   cart: { method: "GET", path: () => "/cart", input: empty, output: cartSchema },
   cartCount: { method: "GET", path: () => "/cart/count", input: empty, output: cartCountSchema },
@@ -18,6 +26,9 @@ const operations = {
   placeOrder: { method: "POST", path: () => "/orders/place", input: placeOrderSchema, output: placedOrderSchema },
   orders: { method: "GET", path: () => "/orders", input: cursor, output: ordersSchema },
   order: { method: "GET", path: (id?: string) => `/orders/${id}`, input: empty, output: orderSchema },
+  projects: { method: "GET", path: () => "/projects", input: z.object({ cursor: publicIdSchema.optional() }).strict(), output: projectsSchema },
+  reviewProject: { method: "POST", path: (id?: string) => `/projects/${id}`, input: reviewProjectSchema, output: projectSchema },
+  projectFile: { method: "GET", path: (id?: string) => `/projects/${id}/file`, input: z.object({ asset: projectAssetSchema }).strict(), output: projectFile },
   payment: { method: "POST", path: (id?: string) => `/orders/${id}/payment-session`, input: startPaymentSchema, output: paymentSchema },
   paymentStatus: { method: "GET", path: (id?: string) => `/orders/${id}/payment-status`, input: empty, output: paymentSchema },
   verifyPayment: { method: "POST", path: (id?: string) => `/orders/${id}/payment-verify`, input: empty, output: paymentSchema },
@@ -41,6 +52,9 @@ allow(409, "Il riepilogo è scaduto o è cambiato. Preparane uno nuovo.", ["QUOT
 allow(409, "Questa operazione richiede una verifica. Aggiorna i dati prima di continuare.", ["BILLING_REVIEW_REQUIRED", "CUSTOMER_REVIEW_REQUIRED", "ORDER_CHANGED", "ORDER_ALREADY_CREATED", "IDEMPOTENCY_CONFLICT", "REQUEST_REPLAY", "ORDER_NOT_PAYABLE", "PAYMENT_BUSY", "PAYMENT_REVIEW_REQUIRED"]);
 allow(409, "Il profilo commerciale è cambiato. Aggiorna il checkout e prepara un nuovo riepilogo.", ["CUSTOMER_LINK_CHANGED"]);
 allow(404, "La risorsa richiesta non è disponibile.", ["CART_NOT_FOUND", "QUOTE_NOT_FOUND", "ORDER_NOT_FOUND", "PRODUCT_NOT_FOUND"]);
+allow(404, "Il progetto o il file non è disponibile.", ["PROJECT_NOT_FOUND", "PROJECT_FILE_NOT_FOUND"]);
+allow(409, "Il progetto è cambiato. Aggiorna i dati.", ["PROJECT_CHANGED"]);
+allow(409, "Hai utilizzato entrambe le richieste di correzione.", ["PROJECT_REVISION_LIMIT"]);
 allow(429, "Troppe richieste. Attendi prima di riprovare.", ["AUTH_RATE_LIMITED", "RATE_LIMITED"]);
 allow(503, "Il negozio non ha ancora attivato i riepiloghi d’acquisto.", ["CHECKOUT_DISABLED"]);
 allow(503, "Le modalità di consegna non sono ancora configurate.", ["CHECKOUT_INCOMPLETE"]);
@@ -89,8 +103,8 @@ export async function handleCommerce(request: Request, operation: Operation, raw
   return commerceBoundary(async () => {
     const specification: { method: "GET" | "PUT" | "POST"; path: (id?: string) => string; input: z.ZodType; output: z.ZodType } = operations[operation];
     if (request.method !== specification.method) throw new CommerceServiceError(405, "METHOD_NOT_ALLOWED", "Metodo non consentito.");
-    const id = ["readQuote", "order", "payment", "paymentStatus", "verifyPayment"].includes(operation) ? parseInput(publicIdSchema, rawId) : undefined;
-    const parameters = query(request, operation === "orders" ? ["cursor", "group"] : []);
+    const id = ["readQuote", "order", "payment", "paymentStatus", "verifyPayment", "reviewProject", "projectFile"].includes(operation) ? parseInput(publicIdSchema, rawId) : undefined;
+    const parameters = query(request, operation === "orders" ? ["cursor", "group"] : operation === "projects" ? ["cursor"] : operation === "projectFile" ? ["asset"] : []);
     const body = specification.method === "GET" ? parameters : await limitedJson(request, 32768);
     const parsed = specification.input.safeParse(body);
     if (!parsed.success) throw new CommerceServiceError(400, "INVALID_INPUT", "Controlla i dati della richiesta.");
@@ -154,7 +168,19 @@ export async function handleCommerce(request: Request, operation: Operation, raw
     const checked = specification.output.safeParse(value);
     if (!checked.success) throw new CommerceServiceError(502, "ATLAS_RESPONSE_INVALID", "Il servizio ha restituito dati non validi.");
     const result = checked.data as unknown as Record<string, unknown>;
-    const mismatch = (operation === "readQuote" || operation === "order") && result.id !== id
+    if (operation === "projectFile") {
+      const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+      if (input.asset === "logo" && typeof result.logo === "string") return new Response(
+        Uint8Array.from(Buffer.from(result.logo, "base64")), { headers: {
+          ...headers, "Content-Type": "application/octet-stream", "Content-Disposition": 'attachment; filename="logo.png"',
+          "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox",
+        } },
+      );
+      if (input.asset !== "logo" && typeof result.url === "string")
+        return new Response(null, { status: 303, headers: { ...headers, Location: result.url } });
+      throw new CommerceServiceError(502, "ATLAS_RESPONSE_INVALID", "Il file ricevuto non è valido.");
+    }
+    const mismatch = (operation === "readQuote" || operation === "order" || operation === "reviewProject") && result.id !== id
       || (operation === "payment" || operation === "paymentStatus" || operation === "verifyPayment") && result.orderPublicId !== id
       || operation === "verifyPayment" && result.checkoutUrl !== null
       || operation === "saveCart" && !input.guestImportId && input.cartPublicId !== null && result.id !== input.cartPublicId

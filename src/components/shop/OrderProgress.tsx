@@ -24,6 +24,7 @@ export function OrderProgress({ order, compact = false }: { order: OrderSummary;
   const steps = [
     { id: "payment", label: "Pagamento" },
     { id: "confirmed", label: "Confermato" },
+    ...(order.designStatus ? [{ id: "design", label: "Progettazione" }] : []),
     { id: "progress", label: "Lavorazione" },
     ...(mode === "service" ? [] : [{ id: "handoff", label: mode === "pickup" ? "Ritiro disponibile" : mode === "shipping" ? "Spedizione" : "Consegna" }]),
     { id: "received", label: mode === "service" || progress.kind === "service_pending" ? "Completato" : receiptLabel(mode) },

@@ -93,11 +93,29 @@ export const operationalStatusSchema = z.enum(["open", "in_progress", "on_hold",
 export const paymentStatusSchema = z.enum(["awaiting", "processing", "paid", "refund_pending", "partially_refunded", "refunded", "failed", "expired", "disputed", "under_review"]);
 export const fulfillmentStatusSchema = z.enum(["unfulfilled", "in_progress", "partial", "fulfilled", "cancelled"]);
 const paymentSummary = z.object({ paidMinor: integer, refundedMinor: integer, paidAt: date.optional(), method: text(80).optional(), requiresReview: z.boolean() }).strict();
-export const orderSummarySchema = z.object({ id: publicIdSchema, number: text(80), revision: integer, placedAt: date, operationalStatus: operationalStatusSchema, paymentStatus: paymentStatusSchema, fulfillmentStatus: fulfillmentStatusSchema, deliveryPhase: z.enum(["ready_for_pickup", "shipped", "delivered"]).optional(), deliveryMode: z.enum(["shipping", "pickup", "service"]).optional(), totals: totalsSchema, payment: paymentSummary.optional() }).strict();
-export const orderSchema = orderSummarySchema.extend({ lines: z.array(orderLineSchema).min(1).max(100), discount: discountSchema.optional(), billing: billingSchema, shipping: addressSchema.optional(), fulfillmentSelections: z.array(selectionSchema).max(2), fulfillment: z.array(z.object({ lineId: publicIdSchema, state: z.enum(["unfulfilled", "preparing", "shipped", "delivered", "service_completed", "cancelled"]), fulfilledQuantity: integer.max(1000), shippedQuantity: integer.max(1000) }).strict()).max(100), termsVersion: text(80) }).strict();
+const projectFilesSchema = z.object({
+  id: publicIdSchema, lineId: publicIdSchema, title: text(200),
+  hasStl: z.boolean(), hasColors: z.boolean(), hasLogo: z.boolean(),
+}).strict();
+export const projectSchema = projectFilesSchema.extend({
+  orderId: publicIdSchema, orderNumber: text(80), phase: z.enum(["generating", "designing", "awaiting_approval", "approved", "failed"]),
+  custom: z.boolean(), revision: integer, corrections: z.array(z.string().min(1).max(1000)).max(2),
+  baseColor: colorSchema, detailColor: colorSchema, reviewOpen: z.boolean(),
+});
+export const projectsSchema = z.object({ items: z.array(projectSchema).max(30), nextCursor: publicIdSchema.nullable() }).strict();
+export const reviewProjectSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("approve"), revision: integer }).strict(),
+  z.object({ action: z.literal("revise"), revision: integer, note: z.string().trim().min(1).max(1000) }).strict(),
+]);
+export const projectAssetSchema = z.enum(["stl", "colors", "logo"]);
+export type KeyringProject = z.infer<typeof projectSchema>;
+export type ProjectFiles = z.infer<typeof projectFilesSchema>;
+export const orderSummarySchema = z.object({ id: publicIdSchema, number: text(80), revision: integer, placedAt: date, operationalStatus: operationalStatusSchema, designStatus: z.enum(["designing", "awaiting_approval", "approved"]).optional(), paymentStatus: paymentStatusSchema, fulfillmentStatus: fulfillmentStatusSchema, deliveryPhase: z.enum(["ready_for_pickup", "shipped", "delivered"]).optional(), deliveryMode: z.enum(["shipping", "pickup", "service"]).optional(), totals: totalsSchema, payment: paymentSummary.optional() }).strict();
+export const orderSchema = orderSummarySchema.extend({ projects: z.array(projectFilesSchema).max(100).optional(), lines: z.array(orderLineSchema).min(1).max(100), discount: discountSchema.optional(), billing: billingSchema, shipping: addressSchema.optional(), fulfillmentSelections: z.array(selectionSchema).max(2), fulfillment: z.array(z.object({ lineId: publicIdSchema, state: z.enum(["unfulfilled", "preparing", "shipped", "delivered", "service_completed", "cancelled"]), fulfilledQuantity: integer.max(1000), shippedQuantity: integer.max(1000) }).strict()).max(100), termsVersion: text(80) }).strict();
 export const orderGroupSchema = z.enum(["active", "received", "cancelled"]);
 const orderProductMarkSchema = z.enum(["e-disk", "e-disk-bundle", "e-disk-disc", "e-led", ...linkerOfferKinds]);
 const customerOrderListItemSchema = orderSummarySchema.extend({
+  projects: z.array(projectFilesSchema).max(100).optional(),
   productCount: integer.max(100).optional(),
   products: z.array(z.object({
     title: text(200),

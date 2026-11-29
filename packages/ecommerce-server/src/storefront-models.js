@@ -458,6 +458,7 @@ export function buildStorefrontModels(connection) {
       accountId: account(),
       number: f.text(80),
       operationalStatus: operationalStatus(),
+      designStatus: f.choice(["designing", "awaiting_approval", "approved"], { required: false }),
       paymentStatus: paymentStatus(),
       fulfillmentStatus: fulfillmentStatus(),
       lines: lines(),

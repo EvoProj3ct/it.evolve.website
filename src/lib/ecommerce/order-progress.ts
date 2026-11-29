@@ -5,6 +5,9 @@ export const orderGroups = {
   payable: "In attesa del pagamento",
   waiting: "Pagamento in verifica",
   confirmed: "Confermati",
+  designing: "In progettazione",
+  design_review: "In attesa di approvazione",
+  design_approved: "Progettazione approvata",
   progress: "In lavorazione",
   pickup: "Ritiro disponibile",
   shipping: "In spedizione",
@@ -20,6 +23,9 @@ const journey = {
   payable: { step: "payment", label: "In attesa del pagamento" },
   waiting: { step: "payment", label: "Pagamento in verifica" },
   confirmed: { step: "confirmed", label: "Confermato" },
+  designing: { step: "design", label: "In progettazione" },
+  design_review: { step: "design", label: "In attesa di approvazione" },
+  design_approved: { step: "design", label: "Progettazione approvata" },
   progress: { step: "progress", label: "In lavorazione" },
   pickup: { step: "handoff", label: "Ritiro disponibile" },
   shipping: { step: "handoff", label: "Spedito" },
@@ -44,7 +50,7 @@ export function receiptLabel(mode: OrderSummary["deliveryMode"]) {
 }
 
 export function orderProgressFor(order: OrderSummary): OrderProgressState {
-  const { operationalStatus, paymentStatus, fulfillmentStatus, deliveryPhase } = order;
+  const { operationalStatus, paymentStatus, fulfillmentStatus, deliveryPhase, designStatus } = order;
   const confirmed = paymentStatus === "paid" ||
     (["partially_refunded", "refund_pending"].includes(paymentStatus) && (order.payment?.paidMinor ?? 0) > 0);
   const kind = fulfillmentStatus === "fulfilled" || operationalStatus === "completed" ? "received"
@@ -54,6 +60,9 @@ export function orderProgressFor(order: OrderSummary): OrderProgressState {
     : paymentStatus === "processing" ? "waiting"
     : ["awaiting", "failed", "expired"].includes(paymentStatus) ? "payable"
     : operationalStatus === "in_progress" || fulfillmentStatus === "in_progress" || fulfillmentStatus === "partial" ? "progress"
+    : confirmed && designStatus === "designing" ? "designing"
+    : confirmed && designStatus === "awaiting_approval" ? "design_review"
+    : confirmed && designStatus === "approved" ? "design_approved"
     : confirmed ? "confirmed"
     : "payable";
   const stage: Omit<OrderProgressState, "kind"> = kind === "received" ? { step: "received", label: receiptLabel(deliveryMode(order)) }

@@ -11,6 +11,7 @@ import { OrderAddresses } from "./ShopAddress";
 import { ShopTracking } from "./ShopTracking";
 import { ShopOrderCards } from "./ShopOrderCards";
 import { OrderProgress } from "./OrderProgress";
+import { ProjectDownloadLinks } from "./ShopProjects";
 import { PaymentReturnFeedback } from "./PaymentReturnFeedback";
 import { forgetStripeCheckout, rememberStripeCheckout, type ShopPaymentReturn } from "./stripeCheckoutReturn";
 import { usePaymentReturn } from "./usePaymentReturn";
@@ -185,6 +186,11 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
         </button>
       </div>
       {progressOrder && <OrderProgress order={progressOrder} />}
+      {(order.designStatus || !!order.projects?.length) && <div className={styles.orderProjectLinks}>
+        <Link href="/account/progetti" className={common.textLink}>I tuoi progetti <ArrowRight size={14} /></Link>
+        {order.projects?.map((project, index) => <ProjectDownloadLinks key={project.id} project={project}
+          stlLabel={order.projects!.length > 1 ? `Scarica STL · ${index + 1}` : "Scarica STL"} />)}
+      </div>}
       <div className={styles.detailGrid}>
         <section className={styles.orderSection}>
           <h2>Le tue scelte<span>.</span></h2>

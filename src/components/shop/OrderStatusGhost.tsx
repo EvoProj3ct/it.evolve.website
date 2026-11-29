@@ -4,6 +4,7 @@ import styles from "./Storefront.module.css";
 
 const colors: Record<OrderStatusKind, string> = {
   blocked: "#c4645e", payable: "#c78731", waiting: "#927ab9", confirmed: "#547fbf",
+  designing: "#7562a8", design_review: "#a57638", design_approved: "#569d55",
   progress: "#539a84", pickup: "#8b7856", shipping: "#457fb9", service_pending: "#569d55", received: "#72c94f", closed: "#87938c",
 };
 
@@ -24,7 +25,7 @@ export function OrderStatusGhost({ kind }: { kind: OrderStatusKind }) {
       <rect x="4" y="4" width="11" height="8" rx="1" fill="#fcf5dc" stroke="#214b76" />
       <path d="m5 5 4.5 3L14 5" fill="none" stroke="#214b76" />
     </>}
-    {(kind === "received" || kind === "confirmed" || kind === "service_pending") && <>
+    {(kind === "received" || kind === "confirmed" || kind === "service_pending" || kind === "design_approved") && <>
       <circle cx="9" cy="8" r="5.5" fill="#327243" stroke="#f5fff3" strokeWidth=".7" />
       <path d="m6.5 8 1.5 1.5 3-3" fill="none" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
     </>}

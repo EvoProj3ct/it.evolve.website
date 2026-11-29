@@ -1,0 +1,17 @@
+.group { display: grid; gap: 14px; margin-block: 32px; }
+.group > h2 { margin: 0; font-size: clamp(24px, 3vw, 36px); font-weight: 500; letter-spacing: -.045em; }
+.card { display: grid; gap: 16px; padding: clamp(15px, 3vw, 26px); border: 1px solid #d7e4ce; border-radius: 16px; min-width: 0; }
+.card > header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px; }
+.card h3 { margin: 0 0 6px; font-size: 20px; }
+.card > header > span { padding: 6px 12px; border-radius: 20px; background: #ebf3e6; color: #37583a; font-size: 13px; }
+.files, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.card details { overflow-wrap: anywhere; line-height: 1.6; }
+.card details li { white-space: pre-wrap; }
+.review { display: grid; justify-items: start; gap: 12px; border-top: 1px solid #d7e4ce; padding-top: 16px; }
+.review p { margin: 0; }
+.colorGrid { display: grid; width: min(100%, 380px); grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border: 1px solid #d7e4ce; border-radius: 10px; }
+.colorGrid > div { padding: 11px; min-width: 0; }
+.colorGrid > div + div { border-left: 1px solid #d7e4ce; }
+.colorGrid dt { font-size: 12px; overflow-wrap: anywhere; }
+.colorGrid dd { display: flex; align-items: center; gap: 7px; margin: 5px 0 0; font: 12px monospace; }
+.colorGrid i { width: 15px; height: 15px; flex: none; border: 1px solid #18282038; border-radius: 3px; }

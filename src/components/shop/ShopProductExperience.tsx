@@ -539,8 +539,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
         <div className={styles.linkerBespokeCopy}>
           <h2 id="linker-bespoke-title">Affidati<span>.</span></h2>
           <p>Dal <strong>bundle da 20 portachiavi</strong>, un designer specializzato Evolve rielabora il logo che hai caricato per valorizzarlo nella stampa 3D. Il disegno può dare forma a tutto il portachiavi.</p>
-          <p>Dopo l’ordine riceverai una proposta in <strong>I tuoi Design</strong>, la sezione del profilo in arrivo. Da lì potrai approvarla o chiedere correzioni.</p>
-          <p>Le prime <strong>due revisioni sono incluse</strong>. Potrai chiederne altre senza limiti, con un piccolo supplemento per ciascuna.</p>
+          <p>Dopo il pagamento riceverai una proposta in <strong>I tuoi progetti</strong>. Puoi approvarla o chiedere fino a <strong>due correzioni</strong>. La produzione parte dopo la tua approvazione.</p>
         </div>
         <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura-schizzo.webp"
           alt="Due e-linker su misura, uno a forma di pneumatico nero e uno a forma di racchetta viola, accanto ai rispettivi bozzetti"

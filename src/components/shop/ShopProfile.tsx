@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowRight, ArrowUpRight, FileText, LayoutGrid, LogOut, MessageSquareWarning, Package, RefreshCw, Settings2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, DraftingCompass, FileText, LayoutGrid, LogOut, MessageSquareWarning, Package, RefreshCw, Settings2 } from "lucide-react";
 import { customerLinkSchema, profileSchema, type Account } from "@/lib/ecommerce/contracts";
 import { errorText, hidesPreviousData, storefrontMutate } from "@/lib/ecommerce/browser";
 import { orderGroups, type OrderStatusKind } from "@/lib/ecommerce/order-progress";
@@ -174,6 +174,7 @@ export function ShopProfile() {
             <LayoutGrid size={18} strokeWidth={1.5} /><span>{sectionLabels.overview}</span>
           </button>
           <Link className={live.sidebarLink} href="/account/ordini"><Package size={18} strokeWidth={1.5} />I tuoi ordini <ArrowUpRight size={13} /></Link>
+          <Link className={live.sidebarLink} href="/account/progetti"><DraftingCompass size={18} strokeWidth={1.5} />I tuoi progetti <ArrowUpRight size={13} /></Link>
           <button type="button" aria-pressed={section === "profile"} onClick={() => setSection("profile")}>
             <Settings2 size={18} strokeWidth={1.5} /><span>{sectionLabels.profile}</span>
           </button>

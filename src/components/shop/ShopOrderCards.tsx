@@ -6,6 +6,7 @@ import { orderGroups, orderProgressFor } from "@/lib/ecommerce/order-progress";
 import { ProductMark } from "./ProductMark";
 import { LinkerBundleArtwork } from "./LinkerBundleArtwork";
 import { OrderPaymentBadge, OrderProgress } from "./OrderProgress";
+import { ProjectDownloadLinks } from "./ShopProjects";
 import styles from "./Storefront.module.css";
 
 function OrderProductMarks({ order }: { order: CustomerOrderListItem }) {
@@ -34,17 +35,23 @@ export function ShopOrderCards({ items, formatDate }: {
       if (!orders.length) return null;
       return <section key={section} className={styles.orderGroup} data-section={section}>
         <h3><i aria-hidden="true" />{orderGroups[section]}</h3>
-        {orders.map(order => <Link href={`/account/ordini/${order.id}`} className={styles.realOrder} key={order.id}>
-          <OrderProductMarks order={order} />
-          <div className={styles.orderCardBody}>
-            <strong>{order.number}</strong><time dateTime={order.placedAt}>{formatDate(order.placedAt)}</time>
-          </div>
-          <div className={styles.orderCardSummary}>
-            <span className={styles.orderCardTotal}>{money(order.totals.grossMinor)}<ArrowUpRight size={16} aria-hidden="true" /></span>
-            <OrderPaymentBadge order={order} />
-          </div>
-          <div className={styles.orderCardProgress}><OrderProgress order={order} compact /></div>
-        </Link>)}
+        {orders.map(order => <article key={order.id}>
+          <Link href={`/account/ordini/${order.id}`} className={styles.realOrder}>
+            <OrderProductMarks order={order} />
+            <div className={styles.orderCardBody}>
+              <strong>{order.number}</strong><time dateTime={order.placedAt}>{formatDate(order.placedAt)}</time>
+            </div>
+            <div className={styles.orderCardSummary}>
+              <span className={styles.orderCardTotal}>{money(order.totals.grossMinor)}<ArrowUpRight size={16} aria-hidden="true" /></span>
+              <OrderPaymentBadge order={order} />
+            </div>
+            <div className={styles.orderCardProgress}><OrderProgress order={order} compact /></div>
+          </Link>
+          {order.projects?.some(project => project.hasStl) && <div className={styles.orderProjectLinks}>
+            {order.projects.map((project, index) => <ProjectDownloadLinks key={project.id} project={project} onlyStl
+              stlLabel={order.projects!.length > 1 ? `Scarica STL · ${index + 1}` : "Scarica STL"} />)}
+          </div>}
+        </article>)}
       </section>;
     })}
   </div>;

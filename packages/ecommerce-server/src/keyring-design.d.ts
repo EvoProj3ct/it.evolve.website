@@ -28,6 +28,7 @@ export const keyringFontNames: Readonly<Record<KeyringFont, string>>;
 export const keyringRaisedFontName: string;
 export const keyringSymbolNames: Readonly<Record<KeyringSymbolKind, string>>;
 export const keyringSymbolKinds: readonly KeyringSymbolKind[];
+export const keyringSymbolArtwork: Readonly<Record<KeyringSymbolKind, { outline: string; details?: string }>>;
 export const keyringSymbolModeNames: Readonly<Record<KeyringSymbolMode, string>>;
 export const keyringSymbolModes: readonly KeyringSymbolMode[];
 export const keyringSymbolFaces: readonly KeyringFace[];
@@ -47,6 +48,14 @@ export function keyringSymbolRadius(symbol: Pick<KeyringSymbol, "kind" | "size" 
 export function keyringSymbolFitsSurface(shape: KeyringShape, holeId: string | undefined, symbol: KeyringSymbol): boolean;
 export function keyringSymbolsOverlap(a: KeyringSymbol, b: KeyringSymbol): boolean;
 export const defaultKeyringLettering: Readonly<Required<KeyringLettering>>;
+export type KeyringTypeface = KeyringFont | "bold";
+export const keyringLetterSpacing: number;
+export const keyringLetterStackStep: number;
+export function keyringTypeface(lettering: KeyringLettering): KeyringTypeface;
+export function keyringLetteringLayout(shape: KeyringShape, lettering: KeyringLettering, text: string, hasLogo?: boolean): {
+  x: number; y: number; width: number; height: number; rotation: number; centerY: number; travelX: number; travelY: number;
+};
+export function keyringLogoLayout(shape: KeyringShape, hasText: boolean): { width: number; height: number; y: number };
 export function keyringSizesForRelief(relief?: KeyringRelief): readonly KeyringTextSize[];
 export const keyringStarPoints: readonly KeyringPosition[];
 export const keyringHexagonPoints: readonly KeyringPosition[];

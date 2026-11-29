@@ -361,17 +361,20 @@ export function createStorefrontAuth({ mongoose, env = process.env }) {
           "/api/ecommerce/internal/cart/count",
           "/api/ecommerce/internal/checkout-options",
           "/api/ecommerce/internal/orders",
+          "/api/ecommerce/internal/projects",
         ].includes(path) ||
+        /^\/api\/ecommerce\/internal\/projects\/[A-Za-z0-9_-]{16,80}\/file$/.test(path) ||
         /^\/api\/ecommerce\/internal\/(?:quotes|orders)\/[A-Za-z0-9_-]{16,80}$/.test(
           path,
         ) ||
         /^\/api\/ecommerce\/internal\/orders\/[A-Za-z0-9_-]{16,80}\/payment-status$/.test(
           path,
         );
+      const projectReview = /^\/api\/ecommerce\/internal\/projects\/[A-Za-z0-9_-]{16,80}$/.test(path);
       const method =
         path === "/api/ecommerce/internal/cart/items"
           ? "PUT"
-          : /^\/api\/ecommerce\/internal\/orders\/[A-Za-z0-9_-]{16,80}\/payment-(?:session|verify)$/.test(
+          : projectReview || /^\/api\/ecommerce\/internal\/orders\/[A-Za-z0-9_-]{16,80}\/payment-(?:session|verify)$/.test(
                 path,
               )
             ? "POST"
