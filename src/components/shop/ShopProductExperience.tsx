@@ -286,13 +286,10 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     setConfiguration(current => ({ ...current, primary: colors[first].hex, secondary: colors[second].hex }));
   };
   const download = () => {
-    const offer = isDisk
-      ? { offer: diskOffer, includedRecords: diskOffer === "bundle" ? 3 : 0, ...(diskOffer === "bundle" && { discs: bundleDiscs }) }
-      : { offer: linkerOffer ?? "e-linker", includedKeyrings: linkerCount };
-    const { keyring, ...baseConfiguration } = configuration;
-    const savedKeyring = { ...keyring, symbols: placedSymbols.length ? placedSymbols : undefined };
-    const blob = new Blob([JSON.stringify({ version: isDisk ? 1 : placedSymbols.length ? 3 : 2, product, ...offer, ...baseConfiguration,
-      ...(!isDisk && { keyring: savedKeyring, logo: orderLogo }), note: "Copia delle scelte del configuratore." }, null, 2)], { type: "application/json" });
+    const { primary, secondary, shape, text, logo } = configuration;
+    const offer = { offer: diskOffer, includedRecords: diskOffer === "bundle" ? 3 : 0, ...(diskOffer === "bundle" && { discs: bundleDiscs }) };
+    const blob = new Blob([JSON.stringify({ version: 1, product, ...offer, primary, secondary, shape, text, logo,
+      note: "Copia delle scelte del configuratore." }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url; link.download = `evolve-${product}-configurazione.json`; link.click();
@@ -516,7 +513,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                   })),
                 } : { kind: "e-disk", secondaryColor: configuration.secondary },
               })} /> :
-              linkerOffer && <ConfiguredPurchase key={linkerOffer} kind={linkerOffer} buttonClass={styles.requestButton} disabled={(canAttachLogo && uploading) || invalidFaces.length > 0 || unplacedSymbols}
+              linkerOffer && <ConfiguredPurchase key={linkerOffer} kind={linkerOffer} buttonClass={styles.requestButton} saveIdeaClass={styles.downloadButton}
+                disabled={(canAttachLogo && uploading) || invalidFaces.length > 0 || unplacedSymbols}
                 prepare={() => ({
                   color: configuration.primary,
                   inscription: configuration.text.trim() || undefined,
@@ -528,8 +526,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                     back: configuration.keyring.back.text.trim()
                       ? { ...configuration.keyring.back, text: configuration.keyring.back.text.trim() } : undefined },
                 })} />}
-            <button type="button" onClick={download} className={styles.downloadButton}
-              disabled={!isDisk && (invalidFaces.length > 0 || unplacedSymbols || (canAttachLogo && uploading))}><Download size={15} /> Salva la tua configurazione</button>
+            {isDisk && <button type="button" onClick={download} className={styles.downloadButton}><Download size={15} /> Salva la tua configurazione</button>}
             {!isDisk && <Link href="/contact" prefetch={false} className={styles.downloadButton}>Vuoi qualcosa che non trovi qui? Parliamone. <ArrowUpRight size={15} /></Link>}
           </div>
         </div>

@@ -205,7 +205,7 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
                   {personalization && <PersonalizationText value={personalization} showColors={!colors} />}
                 </span>
                 {colors && <ProjectColors {...colors} />}
-                {project && <ProjectPreview project={project} />}
+                {project && <ProjectPreview project={project.proposalPreview === false ? { ...project, configuration: personalization } : project} />}
               </div>
               <strong>{money(line.totals.grossMinor)}</strong>
             </div>;

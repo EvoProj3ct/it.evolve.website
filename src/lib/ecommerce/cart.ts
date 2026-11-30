@@ -55,13 +55,14 @@ export async function addCatalogProduct(
   personalization: PersonalizationInput | undefined,
   signal?: AbortSignal,
   quantity = 1,
+  sourceProjectId?: string,
 ) {
-  const line = { productPublicId: product.id, listingRevision: product.revision, quantity, personalization };
+  const line = { productPublicId: product.id, listingRevision: product.revision, quantity, personalization, sourceProjectId };
   let current: Cart;
   try {
     current = await shopReads.cart(store);
   } catch (error) {
-    if (!(error instanceof StorefrontError) || error.code !== "LOGIN_REQUIRED") throw error;
+    if (sourceProjectId || !(error instanceof StorefrontError) || error.code !== "LOGIN_REQUIRED") throw error;
     signal?.throwIfAborted();
     addGuestLine({ ...line, title: product.name, slug: product.slug, unitGrossCents: product.price.unitGrossCents });
     return;
@@ -85,7 +86,7 @@ function addToAccountCart(current: Cart, line: SaveCart["items"][number]) {
       current.items.some(item => item.state !== "available" || item.listingRevision === null)) {
     throw new StorefrontError("Controlla e conferma il carrello prima di aggiungere altri articoli.", 409, "CART_REVIEW_REQUIRED");
   }
-  const found = !line.personalization && current.items.find(item => item.productPublicId === line.productPublicId && !item.personalizationId);
+  const found = !line.personalization && !line.sourceProjectId && current.items.find(item => item.productPublicId === line.productPublicId && !item.personalizationId);
   if (found && found.listingRevision !== line.listingRevision)
     throw new StorefrontError("La scheda è cambiata. Rivedi il prodotto e il carrello.", 409, "CATALOG_CHANGED");
   const items: SaveCart["items"] = current.items.map(item => ({

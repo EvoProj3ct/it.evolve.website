@@ -49,6 +49,7 @@ export function ShopOrderCards({ items, formatDate }: {
           </Link>
           {order.projects?.some(project => project.hasStl) && <div className={styles.orderProjectLinks}>
             {order.projects.map((project, index) => <ProjectPreview key={project.id} project={project}
+              orderLine={{ orderId: order.id, lineId: project.lineId }}
               lineNumber={order.projects!.length > 1 ? index + 1 : undefined} />)}
           </div>}
         </article>)}

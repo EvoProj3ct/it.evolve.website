@@ -34,6 +34,7 @@ type Props = {
   product: Exclude<ProductId, "e-led">;
   configuration: ProductConfiguration;
   presentation?: boolean;
+  withChain?: boolean;
   playing?: boolean;
   reset?: number;
   onError?: (message: string) => void;
@@ -63,7 +64,7 @@ type KeyringEdit = { id: number; face: KeyringFace } & (
   | { tool: "erase"; target: ErasableMark; x: number; y: number }
 );
 
-export default function ProductScene({ product, configuration, presentation = false, playing = true, reset = 0, onError, recordAppearance, recordPresent = true, recordLift = 0, keyringEditor }: Props) {
+export default function ProductScene({ product, configuration, presentation = false, withChain = !presentation, playing = true, reset = 0, onError, recordAppearance, recordPresent = true, recordLift = 0, keyringEditor }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ configuration, playing, onError, recordAppearance, recordPresent, recordLift, keyringEditor });
   stateRef.current = { configuration, playing, onError, recordAppearance, recordPresent, recordLift, keyringEditor };
@@ -167,7 +168,7 @@ export default function ProductScene({ product, configuration, presentation = fa
         const chainState = lastConfiguration?.shape === config.shape && lastConfiguration.keyring.hole === config.keyring.hole
           ? chainPhysics?.snapshot() : undefined;
         if (model) { scene.remove(model.group); disposeModel(model.group, [primary, secondary]); }
-        model = product === "e-disk" ? createTurntable(primary, secondary) : createKeyring(config, fonts, primary, secondary, message => stateRef.current.onError?.(message), !presentation);
+        model = product === "e-disk" ? createTurntable(primary, secondary) : createKeyring(config, fonts, primary, secondary, message => stateRef.current.onError?.(message), withChain);
         model.group.quaternion.copy(currentOrientation);
         if (freeRotation) model.group.position.copy(viewUp).multiplyScalar(.35);
         if (stateRef.current.recordAppearance) model.setRecordAppearance?.(stateRef.current.recordAppearance);
@@ -476,7 +477,7 @@ export default function ProductScene({ product, configuration, presentation = fa
       disposeModel(scene);
       primary.dispose(); secondary.dispose(); environment.dispose(); key.shadow.dispose(); renderer.dispose(); renderer.domElement.remove();
     };
-  }, [product, presentation]);
+  }, [product, presentation, withChain]);
 
   useEffect(() => { controllerRef.current?.update(configuration); }, [configuration]);
   useEffect(() => { controllerRef.current?.record(recordAppearance); }, [recordAppearance]);
@@ -531,7 +532,7 @@ export default function ProductScene({ product, configuration, presentation = fa
   return <div className={styles.sceneWrap} data-ready={ready && !unavailable}>
     <div ref={hostRef} className={styles.scene} data-edit-tool={editorTool} data-rotation={product === "e-linker" && !presentation ? "free" : "horizontal"}
       role={presentation ? "img" : "group"} tabIndex={presentation || (unavailable && !keyringEditor) ? undefined : 0} aria-label={sceneLabel} onKeyDown={keyboard} />
-    {(!ready || unavailable) && <div className={styles.sceneFallback}><ProductIllustration product={product} configuration={configuration} showChain={!presentation} face={keyringEditor?.face} highlightHole={keyringEditor?.tool === "hole"} /></div>}
+    {(!ready || unavailable) && <div className={styles.sceneFallback}><ProductIllustration product={product} configuration={configuration} showChain={withChain} face={keyringEditor?.face} highlightHole={keyringEditor?.tool === "hole"} /></div>}
     {unavailable && <span className={styles.webglNotice}>Vista illustrata · 3D non disponibile su questo dispositivo</span>}
   </div>;
 }

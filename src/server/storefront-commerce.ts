@@ -3,7 +3,7 @@ import { getVercelOidcToken } from "@vercel/oidc";
 import { z } from "zod";
 import { cartCountSchema, cartSchema, checkoutOptionsSchema, orderGroupSchema, orderSchema, ordersSchema, paymentSchema, placeOrderSchema, placedOrderSchema, publicIdSchema, quoteInputSchema, quoteSchema, saveCartSchema, startPaymentSchema } from "@/lib/ecommerce/contracts";
 import { storefrontAuth } from "./storefront-auth";
-import { projectAssetSchema, projectSchema, projectsSchema, reviewProjectSchema } from "@/lib/ecommerce/contracts";
+import { projectAssetSchema, projectSchema, projectsSchema, reviewProjectSchema, saveIdeaSchema, savedIdeaSchema, savedIdeasSchema } from "@/lib/ecommerce/contracts";
 import { storefrontLegal } from "./storefront-legal";
 import { commerceBoundary, commerceJson, CommerceServiceError, limitedJson, parseInput, query } from "./ecommerce-http";
 
@@ -27,6 +27,8 @@ const operations = {
   orders: { method: "GET", path: () => "/orders", input: cursor, output: ordersSchema },
   order: { method: "GET", path: (id?: string) => `/orders/${id}`, input: empty, output: orderSchema },
   projects: { method: "GET", path: () => "/projects", input: z.object({ cursor: publicIdSchema.optional() }).strict(), output: projectsSchema },
+  ideas: { method: "GET", path: () => "/projects/ideas", input: z.object({ cursor: publicIdSchema.optional() }).strict(), output: savedIdeasSchema },
+  saveIdea: { method: "POST", path: () => "/projects/ideas/save", input: saveIdeaSchema, output: savedIdeaSchema },
   reviewProject: { method: "POST", path: (id?: string) => `/projects/${id}`, input: reviewProjectSchema, output: projectSchema },
   projectFile: { method: "GET", path: (id?: string) => `/projects/${id}/file`, input: z.object({ asset: projectAssetSchema }).strict(), output: projectFile },
   payment: { method: "POST", path: (id?: string) => `/orders/${id}/payment-session`, input: startPaymentSchema, output: paymentSchema },
@@ -104,7 +106,7 @@ export async function handleCommerce(request: Request, operation: Operation, raw
     const specification: { method: "GET" | "PUT" | "POST"; path: (id?: string) => string; input: z.ZodType; output: z.ZodType } = operations[operation];
     if (request.method !== specification.method) throw new CommerceServiceError(405, "METHOD_NOT_ALLOWED", "Metodo non consentito.");
     const id = ["readQuote", "order", "payment", "paymentStatus", "verifyPayment", "reviewProject", "projectFile"].includes(operation) ? parseInput(publicIdSchema, rawId) : undefined;
-    const parameters = query(request, operation === "orders" ? ["cursor", "group"] : operation === "projects" ? ["cursor"] : operation === "projectFile" ? ["asset"] : []);
+    const parameters = query(request, operation === "orders" ? ["cursor", "group"] : operation === "projects" || operation === "ideas" ? ["cursor"] : operation === "projectFile" ? ["asset"] : []);
     const body = specification.method === "GET" ? parameters : await limitedJson(request, 32768);
     const parsed = specification.input.safeParse(body);
     if (!parsed.success) throw new CommerceServiceError(400, "INVALID_INPUT", "Controlla i dati della richiesta.");

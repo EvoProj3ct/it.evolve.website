@@ -417,8 +417,10 @@
 .configuredQuantity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: #314e36; font-size: 13px; }
 .configuredQuantityTotal { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cartMultiplier { display: inline-block; margin-inline-end: .38em; color: #416346; font-size: .65em; font-weight: 650; letter-spacing: 0; vertical-align: .12em; }
-.checkoutAdded { display: grid; justify-items: start; gap: 10px; }
-.checkoutAdded > p { display: flex; align-items: center; gap: 7px; color: #2d6839; font-size: 13px; font-weight: 600; }
+.configuredActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.configuredActions > :is(a, button) { max-width: 100%; min-width: 0; }
+.checkoutAdded { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: #2d6839; font-size: 13px; font-weight: 600; }
+.checkoutAdded a { text-decoration: underline; text-underline-offset: .2em; }
 .orderFilters { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
 .orderFilters button[aria-pressed="true"] { background: #e6f1df; border-color: #47783a; }
 .orderStatistics { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 18px; }

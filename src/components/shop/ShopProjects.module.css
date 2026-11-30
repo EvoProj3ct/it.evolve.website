@@ -9,7 +9,26 @@
 .preview > button { justify-self: start; }
 .preview figure { margin: 0; overflow: hidden; background: #f1f6ef; border: 1px solid #d7e4ce; border-radius: 12px; }
 .preview img { display: block; width: 100%; height: auto; }
-.preview figcaption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 0 10px; font-size: 12px; color: #37583a; text-align: center; }
+.scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(155px, 38vw, 285px);
+  overflow: hidden;
+  border: 1px solid #2d4534;
+  border-radius: 12px;
+  background-color: #142019;
+  background-image: linear-gradient(#89c87316 1px, transparent 1px), linear-gradient(90deg, #89c87316 1px, transparent 1px);
+  background-position: center;
+  background-size: 24px 24px;
+  color: #dceadd;
+}
+.sceneLoading { font-size: 12px; }
+.sceneReset { position: absolute; right: 10px; bottom: 10px; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #496851; border-radius: 50%; background: #142019; color: inherit; }
+.sceneReset:hover { background: #2a4630; }
+.purchase { display: grid; justify-items: start; gap: 12px; min-width: 0; }
+.purchase > div { padding-top: 12px; border-top: 1px solid #d7e4ce; }
+.savedIdeas { scroll-margin-top: 110px; }
 .card details { overflow-wrap: anywhere; line-height: 1.6; }
 .card details li { white-space: pre-wrap; }
 .review { display: grid; justify-items: start; gap: 12px; border-top: 1px solid #d7e4ce; padding-top: 16px; }

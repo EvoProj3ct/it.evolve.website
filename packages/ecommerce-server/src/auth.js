@@ -362,6 +362,7 @@ export function createStorefrontAuth({ mongoose, env = process.env }) {
           "/api/ecommerce/internal/checkout-options",
           "/api/ecommerce/internal/orders",
           "/api/ecommerce/internal/projects",
+          "/api/ecommerce/internal/projects/ideas",
         ].includes(path) ||
         /^\/api\/ecommerce\/internal\/projects\/[A-Za-z0-9_-]{16,80}\/file$/.test(path) ||
         /^\/api\/ecommerce\/internal\/(?:quotes|orders)\/[A-Za-z0-9_-]{16,80}$/.test(
@@ -381,6 +382,7 @@ export function createStorefrontAuth({ mongoose, env = process.env }) {
             : [
                   "/api/ecommerce/internal/quotes",
                   "/api/ecommerce/internal/orders/place",
+                  "/api/ecommerce/internal/projects/ideas/save",
                 ].includes(path)
               ? "POST"
               : read

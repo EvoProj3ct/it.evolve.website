@@ -77,10 +77,11 @@ const saveCartItemSchema = z.object({
   quantity: integer.min(1).max(1000),
   personalizationId: publicIdSchema.optional(),
   personalization: personalizationInputSchema.optional(),
-}).strict().refine(item => !(item.personalizationId && item.personalization));
+  sourceProjectId: publicIdSchema.optional(),
+}).strict().refine(item => Number(!!item.personalizationId) + Number(!!item.personalization) + Number(!!item.sourceProjectId) <= 1);
 export const saveCartSchema = z.object({ cartPublicId: publicIdSchema.nullable(), expectedRevision: integer, items: z.array(saveCartItemSchema).max(98), guestImportId: publicIdSchema.optional() }).strict().refine(value => {
-  if (value.guestImportId) return value.items.length === 1 && !value.items[0].personalizationId;
-  const existing = value.items.filter(item => !item.personalization);
+  if (value.guestImportId) return value.items.length === 1 && !value.items[0].personalizationId && !value.items[0].sourceProjectId;
+  const existing = value.items.filter(item => !item.personalization && !item.sourceProjectId);
   return value.items.length - existing.length <= 1 && new Set(existing.map(cartLineKey)).size === existing.length;
 });
 export const checkoutOptionsSchema = z.object({ revision: integer, termsVersion: text(80).min(1), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(30), maxLines: integer.min(1).max(98), maxQuantity: integer.min(1).max(1000), maxGrossMinor: integer, quoteTtlSeconds: integer.min(1).max(1800), requireIndividualTaxCode: z.boolean(), requireCompanyVat: z.boolean(), options: z.array(z.object({ publicId: publicIdSchema, mode: modeSchema, label: text(200), details: text(500), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(30), price: priceSchema, totals: totalsSchema }).strict()).max(20) }).strict();
@@ -96,13 +97,22 @@ const paymentSummary = z.object({ paidMinor: integer, refundedMinor: integer, pa
 const projectFilesSchema = z.object({
   id: publicIdSchema, lineId: publicIdSchema, title: text(200),
   hasStl: z.boolean(), hasDetailStl: z.boolean().optional(), hasColors: z.boolean(), hasLogo: z.boolean(),
+  configuration: personalizationSummarySchema.optional(), proposalPreview: z.boolean().optional(),
 }).strict();
 export const projectSchema = projectFilesSchema.extend({
   orderId: publicIdSchema, orderNumber: text(80), phase: z.enum(["generating", "designing", "awaiting_approval", "approved", "failed"]),
+  productPublicId: publicIdSchema.optional(),
   custom: z.boolean(), revision: integer, corrections: z.array(z.string().min(1).max(1000)).max(2),
   baseColor: colorSchema, detailColor: colorSchema, reviewOpen: z.boolean(),
 });
 export const projectsSchema = z.object({ items: z.array(projectSchema).max(30), nextCursor: publicIdSchema.nullable() }).strict();
+export const saveIdeaSchema = z.object({ productPublicId: publicIdSchema.optional(), personalization: personalizationInputSchema }).strict();
+export const savedIdeaSchema = z.object({
+  id: publicIdSchema, productPublicId: publicIdSchema.optional(), savedAt: date, configuration: personalizationSummarySchema,
+}).strict();
+export const savedIdeasSchema = z.object({ items: z.array(savedIdeaSchema).max(30), nextCursor: publicIdSchema.nullable() }).strict();
+export type SaveIdea = z.infer<typeof saveIdeaSchema>;
+export type SavedIdea = z.infer<typeof savedIdeaSchema>;
 export const reviewProjectSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve"), revision: integer }).strict(),
   z.object({ action: z.literal("revise"), revision: integer, note: z.string().trim().min(1).max(1000) }).strict(),
