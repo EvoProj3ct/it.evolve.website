@@ -10,7 +10,7 @@ import { useGuestCart } from "@/lib/ecommerce/guest-cart";
 import { cachedShopData, shopApi, shopQueryError, shopReads, useShopStore, type ShopStore } from "@/lib/ecommerce/shop-store";
 import { useStorefrontResource } from "./useStorefrontResource";
 import { CartProductArtwork, ResourceFeedback, ShopPageHeader } from "./ShopPreviewShared";
-import { PersonalizationText } from "./ShopPersonalization";
+import { BundleContents, PersonalizationText } from "./ShopPersonalization";
 import { ShopGuestCart } from "./ShopGuestCart";
 import { ShopCartFaq } from "./ShopCartFaq";
 import styles from "./CommercePreview.module.css";
@@ -131,7 +131,8 @@ export function ShopCart() {
           {published ? <Link className={styles.cartArtLink} href={`/negozio/${published.slug}`} aria-label={`Scopri ${published.name}`}>{artwork}</Link> : artwork}
           <div className={styles.itemContent}><div className={styles.itemTitle}><div><h2>{line.quantity > 1 && <strong className={live.cartMultiplier}>{line.quantity}×</strong>}{item.title || "Prodotto non disponibile"}<span>.</span></h2>{item.code && <p>{item.code}</p>}</div><span className={styles.itemPrice}>{item.totals ? money(item.totals.grossMinor) : "—"}</span></div>
           {item.price && <p className={live.help}>{money(item.price.unitMinor)} cad. · {item.price.taxMode === "inclusive" ? "IVA inclusa" : "IVA esclusa"}</p>}
-          {item.personalization && <PersonalizationText value={item.personalization} quantity={line.quantity} />}
+          <BundleContents components={item.components} quantity={line.quantity} />
+          {item.personalization && <PersonalizationText value={item.personalization} quantity={line.quantity} showBundle={!item.components} />}
           {item.state !== "available" && <p className={live.lineWarning}>{item.state === "changed" ? "Prezzo o scheda aggiornati: controlla il prezzo attuale e riconferma." : item.state === "limit_exceeded" ? "Quantità o importo oltre i limiti: modifica il carrello." : "Articolo non disponibile: rimuovilo prima di procedere."}</p>}
           <div className={styles.itemTools}><div className={styles.quantity} role="group" aria-label={`Quantità di ${item.title || "prodotto"}`}><button type="button" disabled={saving || line.quantity <= 1 || cart.status !== "active"} aria-label="Diminuisci quantità" onClick={() => setDraft(current => current.map(value => value.id === line.id ? { ...value, quantity: Math.max(1, value.quantity - 1) } : value))}><Minus size={13} /></button><span>{line.quantity}</span><button type="button" disabled={saving || line.quantity >= maxQuantity || cart.status !== "active"} aria-label="Aumenta quantità" onClick={() => setDraft(current => current.map(value => value.id === line.id ? { ...value, quantity: Math.min(maxQuantity, value.quantity + 1) } : value))}><Plus size={13} /></button></div><button type="button" disabled={saving || cart.status !== "active"} className={styles.removeItem} onClick={() => setDraft(current => current.filter(value => value.id !== line.id))}><Trash2 size={14} /><span>Rimuovi</span></button></div>
         </div></li>;

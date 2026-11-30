@@ -1,10 +1,20 @@
 import type { PersonalizationSummary } from "@/lib/ecommerce/contracts";
 import { linkerBundleSize } from "@evolve/ecommerce-server/keyring-offers";
 import { keyringColorName, keyringDesignLabels } from "@evolve/ecommerce-server/keyring-design";
+import type { PublicBundleComponent } from "@evolve/ecommerce-server/catalog";
+import styles from "./Storefront.module.css";
 
-export function PersonalizationText({ value, quantity = 1, showColors = true }: { value: PersonalizationSummary; quantity?: number; showColors?: boolean }) {
+export function BundleContents({ components, quantity = 1 }: { components?: PublicBundleComponent[]; quantity?: number }) {
+  if (!components?.length) return null;
+  return <small className={styles.bundleContents}>{components.map(component =>
+    `${(component.quantity * quantity).toLocaleString("it-IT")} × ${component.name}`).join(" · ")}</small>;
+}
+
+export function PersonalizationText({ value, quantity = 1, showColors = true, showBundle = true }: {
+  value: PersonalizationSummary; quantity?: number; showColors?: boolean; showBundle?: boolean;
+}) {
   const details = value.details;
-  const bundleSize = linkerBundleSize(details?.kind);
+  const bundleSize = showBundle ? linkerBundleSize(details?.kind) : undefined;
   const secondary = details && "secondaryColor" in details ? details.secondaryColor : undefined;
   const label = details?.kind === "e-disk-disc" ? "Titolo" : "Scritta";
   const design = details && "shape" in details ? keyringDesignLabels(details.shape, value.inscription, details) : undefined;

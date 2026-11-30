@@ -10,6 +10,7 @@ import { isStorefrontProductVisible } from "@/lib/ecommerce/product-visibility";
 import { addCatalogProduct } from "@/lib/ecommerce/cart";
 import { catalogCacheAge, shopApi, useShopQueryView, useShopStore } from "@/lib/ecommerce/shop-store";
 import { configuratorHref } from "./ConfiguredPurchase";
+import { BundleContents } from "./ShopPersonalization";
 import { CatalogArtwork, ResourceFeedback, ShopPageHeader } from "./ShopPreviewShared";
 import common from "./CommercePreview.module.css";
 import styles from "./Storefront.module.css";
@@ -105,6 +106,7 @@ export function ShopCatalogProduct({ slug }: { slug: string }) {
           <h2>{product.content.title || product.name}<span>.</span></h2>
           <p>{product.description}</p>
           {product.content.summary && product.content.summary !== product.description && <p>{product.content.summary}</p>}
+          <BundleContents components={product.components} />
           <div className={styles.detailPrice}>
             {money(product.price.unitGrossCents)}
             <small>IVA inclusa{product.price.taxMode === "exclusive" && <> · {money(product.price.unitAmountCents)} IVA esclusa</>}</small>

@@ -8,7 +8,7 @@ import { errorText, StorefrontError, storefrontMutate, subscribeSession } from "
 import { cartChanged, importGuestCart } from "@/lib/ecommerce/cart";
 import { useGuestCart } from "@/lib/ecommerce/guest-cart";
 import { cachedShopData, shopApi, shopReads, useShopStore, type ShopStore } from "@/lib/ecommerce/shop-store";
-import { PersonalizationText } from "./ShopPersonalization";
+import { BundleContents, PersonalizationText } from "./ShopPersonalization";
 import { OrderAddresses } from "./ShopAddress";
 import { AddressFields, BillingFields, readAddressFields, readBillingFields } from "./ShopBillingFields";
 import { CartProductArtwork, ResourceFeedback, ShopPageHeader } from "./ShopPreviewShared";
@@ -140,7 +140,8 @@ export function ShopCheckout({ termsPath, termsVersion }: { termsPath: string; t
             <div>
               {line.title}
               <small>{line.quantity} × {money(line.price.unitMinor)} · {line.price.taxMode === "inclusive" ? "IVA inclusa" : "IVA esclusa"}</small>
-              {line.personalization && <PersonalizationText value={line.personalization} />}
+              <BundleContents components={line.components} quantity={line.quantity} />
+              {line.personalization && <PersonalizationText value={line.personalization} showBundle={!line.components} />}
             </div>
           </div>
           <strong>{money(line.totals.grossMinor)}</strong>

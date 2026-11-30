@@ -58,7 +58,7 @@ function configuredKeyring(value: PersonalizationSummary | undefined): ProductCo
 }
 
 export function ProjectPreview({ project, orderLine, lineNumber, label = "Visualizza progetto" }: {
-  project: Pick<ProjectFiles, "id" | "title" | "hasStl" | "configuration" | "proposalPreview">;
+  project: Pick<ProjectFiles, "id" | "title" | "hasStl" | "configuration" | "proposalPreview"> & { hasLogo?: boolean };
   orderLine?: { orderId: string; lineId: string };
   lineNumber?: number; label?: string;
 }) {
@@ -66,13 +66,15 @@ export function ProjectPreview({ project, orderLine, lineNumber, label = "Visual
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reset, setReset] = useState(0);
-  const readOrder = open && project.proposalPreview === false && !project.configuration && orderLine;
+  const savedModel = useMemo(() => configuredKeyring(project.configuration), [project.configuration]);
+  const proposal = project.proposalPreview ?? !!project.hasLogo;
+  const readOrder = open && !proposal && !savedModel ? orderLine : undefined;
   const order = shopApi.endpoints.order.useQuery(readOrder ? readOrder.orderId : skipToken);
   const liveProject = order.currentData?.projects?.find(entry => entry.id === project.id);
-  const showProposal = liveProject?.proposalPreview ?? project.proposalPreview;
-  const configuration = project.configuration ?? order.currentData?.lines.find(line => line.lineId === orderLine?.lineId)?.personalization;
-  const model = useMemo(() => showProposal ? null : configuredKeyring(configuration), [configuration, showProposal]);
-  if (!project.hasStl && !model) return null;
+  const showProposal = liveProject?.proposalPreview ?? proposal;
+  const orderConfiguration = order.currentData?.lines.find(line => line.lineId === orderLine?.lineId)?.personalization;
+  const model = useMemo(() => showProposal ? null : savedModel ?? configuredKeyring(orderConfiguration), [savedModel, orderConfiguration, showProposal]);
+  if (!project.hasStl && !model && !orderLine) return null;
   const suffix = lineNumber === undefined ? "" : ` · ${lineNumber}`;
   return <div className={projects.preview}>
     <button type="button" className={common.textLink} aria-expanded={open} aria-controls={panelId} onClick={() => {
@@ -86,10 +88,10 @@ export function ProjectPreview({ project, orderLine, lineNumber, label = "Visual
         <button type="button" className={projects.sceneReset} onClick={() => setReset(value => value + 1)} aria-label="Ripristina la vista">
           <RotateCcw size={16} aria-hidden="true" />
         </button>
-      </div> : failed || (readOrder && order.error) ? <p role="status">Anteprima momentaneamente indisponibile.</p> : <figure>
+      </div> : showProposal && project.hasStl && !failed ? <figure>
         <Image unoptimized src={`/api/ecommerce/v1/projects/${project.id}/file?asset=preview`} width={720} height={265}
           alt={`Anteprima di ${project.title}`} onError={() => setFailed(true)} />
-      </figure>)}
+      </figure> : <p role="status">Anteprima non disponibile.</p>)}
     </div>
   </div>;
 }
@@ -272,7 +274,10 @@ export function ShopProjects() {
             <Link href={`/account/ordini/${project.orderId}`} className={common.textLink}>{project.orderNumber} <ArrowRight size={14} /></Link>
           </div><span>{phaseLabels[project.phase]}</span></header>
           <ProjectColors baseColor={project.baseColor} detailColor={project.detailColor} />
-          <ProjectPreview key={`${project.id}:${project.revision}`} project={project}
+          <ProjectPreview key={`${project.id}:${project.revision}`} project={{
+            ...project,
+            proposalPreview: project.proposalPreview ?? (project.custom && (project.phase === "awaiting_approval" || project.phase === "approved")),
+          }} orderLine={{ orderId: project.orderId, lineId: project.lineId }}
             label={project.phase === "awaiting_approval" ? "Visualizza proposta" : project.custom && project.phase === "designing"
               ? "Visualizza la base di partenza" : undefined} />
           {project.phase === "approved" && <ProjectPurchase projectId={project.id} productPublicId={project.productPublicId}

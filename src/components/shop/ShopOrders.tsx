@@ -6,7 +6,7 @@ import { isStripeCheckoutUrl, money, paymentSchema, statusLabels, type Order, ty
 import { errorText, hidesPreviousData, StorefrontError, storefrontMutate } from "@/lib/ecommerce/browser";
 import { cacheShopEntries, orderCacheAge, shopApi, useShopQueryView, useShopStore } from "@/lib/ecommerce/shop-store";
 import { ResourceFeedback, ShopPageHeader } from "./ShopPreviewShared";
-import { PersonalizationText } from "./ShopPersonalization";
+import { BundleContents, PersonalizationText } from "./ShopPersonalization";
 import { OrderAddresses } from "./ShopAddress";
 import { ShopTracking } from "./ShopTracking";
 import { ShopOrderCards } from "./ShopOrderCards";
@@ -202,10 +202,11 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
             return <div key={line.lineId}>
               <div className={styles.orderLineInfo}>
                 <span>{line.title}<small>{line.quantity} × {money(line.price.unitMinor)} · {line.price.taxMode === "inclusive" ? "IVA inclusa" : "IVA esclusa"}</small>
-                  {personalization && <PersonalizationText value={personalization} showColors={!colors} />}
+                  <BundleContents components={line.components} quantity={line.quantity} />
+                  {personalization && <PersonalizationText value={personalization} showColors={!colors} showBundle={!line.components} />}
                 </span>
                 {colors && <ProjectColors {...colors} />}
-                {project && <ProjectPreview project={project.proposalPreview === false ? { ...project, configuration: personalization } : project} />}
+                {project && <ProjectPreview project={{ ...project, configuration: project.configuration ?? personalization }} />}
               </div>
               <strong>{money(line.totals.grossMinor)}</strong>
             </div>;

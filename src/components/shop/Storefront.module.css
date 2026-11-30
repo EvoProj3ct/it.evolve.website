@@ -416,6 +416,7 @@
 .configuredPurchase button:disabled { opacity: .6; cursor: not-allowed; }
 .configuredQuantity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: #314e36; font-size: 13px; }
 .configuredQuantityTotal { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bundleContents { display: block; color: #49634c; font-size: 13px; line-height: 1.5; }
 .cartMultiplier { display: inline-block; margin-inline-end: .38em; color: #416346; font-size: .65em; font-weight: 650; letter-spacing: 0; vertical-align: .12em; }
 .configuredActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .configuredActions > :is(a, button) { max-width: 100%; min-width: 0; }

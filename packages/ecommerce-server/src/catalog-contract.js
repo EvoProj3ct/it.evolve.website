@@ -70,6 +70,7 @@ export function validatePublicCatalogProduct(value, withContent = false) {
     "name",
     "kind",
     "configurator",
+    "components",
     "description",
     "price",
     "revision",
@@ -115,6 +116,15 @@ export function validatePublicCatalogProduct(value, withContent = false) {
     invalid();
   if (value.configurator !== undefined &&
       (value.kind !== "physical" || !configurators.includes(value.configurator))) invalid();
+  let components;
+  if (value.components !== undefined) {
+    if (value.kind !== "physical" || !Array.isArray(value.components) || value.components.length < 1 || value.components.length > 20) invalid();
+    components = value.components.map(component => {
+      exact(component, ["code", "name", "quantity"]);
+      return { code: string(component.code, 100), name: string(component.name, 200), quantity: int(component.quantity, 1000, 1) };
+    });
+    if (components.reduce((total, component) => total + component.quantity, 0) < 2) invalid();
+  }
   const publishedAt = string(value.publishedAt, 30);
   if (Number.isNaN(Date.parse(publishedAt))) invalid();
   const product = {
@@ -124,6 +134,7 @@ export function validatePublicCatalogProduct(value, withContent = false) {
     name: string(value.name, 200),
     kind: value.kind,
     ...(value.configurator && { configurator: value.configurator }),
+    ...(components && { components }),
     description: string(value.description, 1000),
     price: {
       currency: "EUR",
@@ -185,6 +196,7 @@ export function publicProductFromViews(catalog, page, withContent = false) {
     ["slug", "title", "code", "kind", "configurator"].some(
       (key) => catalog[key] !== page[key],
     ) ||
+    JSON.stringify(catalog.components) !== JSON.stringify(page.components) ||
     ["unitMinor", "taxMode", "taxRateBps", "currency"].some(
       (key) => catalog.price?.[key] !== page.price?.[key],
     )
@@ -217,6 +229,7 @@ export function publicProductFromViews(catalog, page, withContent = false) {
       name: catalog.title,
       kind: catalog.kind,
       ...(catalog.configurator && { configurator: catalog.configurator }),
+      ...(catalog.components && { components: catalog.components }),
       description: page.content.summary,
       price: {
         currency: "EUR",

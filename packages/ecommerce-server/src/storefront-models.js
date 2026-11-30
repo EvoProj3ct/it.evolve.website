@@ -23,6 +23,7 @@ import {
   expectation,
   validateExpectation,
   validateLineSnapshots,
+  bundleComponents,
 } from "./data-shapes.js";
 
 const cache = new WeakMap();
@@ -433,6 +434,7 @@ export function buildStorefrontModels(connection) {
     publicId: publicId(),
     slug: f.text(160, { pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" }),
     configurator: { ...configurationDetails().fields.kind, ...opt },
+    components: bundleComponents(),
     publishedRevision: f.integer(),
     title: f.text(200),
     code: f.text(100),

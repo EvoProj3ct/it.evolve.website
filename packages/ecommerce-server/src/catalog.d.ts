@@ -8,6 +8,11 @@ export interface PublicCatalogMedia {
   height: number;
 }
 export type ConfiguratorKind = "e-disk" | "e-disk-bundle" | "e-disk-disc" | LinkerOfferKind | "e-led";
+export interface PublicBundleComponent {
+  code: string;
+  name: string;
+  quantity: number;
+}
 export interface PublicCatalogProduct {
   id: string;
   slug: string;
@@ -15,6 +20,7 @@ export interface PublicCatalogProduct {
   name: string;
   kind: "physical" | "service";
   configurator?: ConfiguratorKind;
+  components?: PublicBundleComponent[];
   description: string;
   price: {
     currency: "EUR";

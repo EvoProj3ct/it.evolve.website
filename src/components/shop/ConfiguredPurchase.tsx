@@ -14,6 +14,7 @@ import { readCatalogSnapshot } from "@/lib/ecommerce/catalog-snapshot";
 import { cachedShopData, shopApi, shopReads, useShopStore } from "@/lib/ecommerce/shop-store";
 import { keepIdeaForLogin, saveShopIdea } from "@/lib/ecommerce/project-ideas";
 import type { LogoAsset } from "./products";
+import { BundleContents } from "./ShopPersonalization";
 import common from "./CommercePreview.module.css";
 import styles from "./Storefront.module.css";
 
@@ -80,10 +81,12 @@ export function ConfiguredPurchase({ kind, prepare, disabled, buttonClass, saveI
   const product = selected ? products.find(item => item.id === selected) : products[0];
   const bundleSize = linkerBundleSize(kind);
   const linkerOffer = isLinkerOfferKind(kind);
+  const components = product?.components;
+  const isBundle = !!(components || bundleSize);
   const policy = shopApi.endpoints.checkoutOptions.useQueryState().data;
   const maxQuantity = policy?.maxQuantity ?? 1000;
-  const selectedQuantity = linkerOffer ? Math.min(quantity, maxQuantity) : 1;
-  const totalKeyrings = selectedQuantity * (bundleSize ?? 1);
+  const selectedQuantity = linkerOffer || isBundle ? Math.min(quantity, maxQuantity) : 1;
+  const totalPieces = selectedQuantity * (components?.reduce((total, item) => total + item.quantity, 0) ?? bundleSize ?? 1);
   const goToCheckout = outcome === "added";
   const sourceProductId = sourceProject?.productPublicId;
   const fromProject = !!sourceProject;
@@ -253,11 +256,12 @@ export function ConfiguredPurchase({ kind, prepare, disabled, buttonClass, saveI
       {products.map(item => <option key={item.id} value={item.id}>{item.name} · {money(item.price.unitGrossCents)}</option>)}
     </select></label>}
     {product && <><p>{product.name} · <strong>{money(product.price.unitGrossCents)}</strong>
-      {linkerOffer && (bundleSize ? " a confezione" : " cad.")} IVA inclusa
-      {bundleSize && <> · {bundleSize} pezzi per confezione</>}</p>
-      {linkerOffer && <div className={styles.configuredQuantity}>
-        <span>{bundleSize ? "Confezioni" : "Quantità"}</span>
-        <div className={common.quantity} role="group" aria-label={bundleSize ? "Numero di confezioni" : "Numero di portachiavi"}>
+      {isBundle ? " a confezione" : linkerOffer && " cad."} IVA inclusa
+      {bundleSize && !components && <> · {bundleSize} pezzi per confezione</>}</p>
+      <BundleContents components={components} />
+      {(linkerOffer || isBundle) && <div className={styles.configuredQuantity}>
+        <span>{isBundle ? "Confezioni" : "Quantità"}</span>
+        <div className={common.quantity} role="group" aria-label={isBundle ? "Numero di confezioni" : "Numero di portachiavi"}>
           <button type="button" aria-label="Diminuisci quantità" disabled={busy || selectedQuantity <= 1}
             onClick={() => setOrderQuantity(current => Math.max(1, Math.min(current, maxQuantity) - 1))}><Minus size={14} /></button>
           <span>{selectedQuantity}</span>
@@ -265,14 +269,14 @@ export function ConfiguredPurchase({ kind, prepare, disabled, buttonClass, saveI
             onClick={() => setOrderQuantity(current => Math.min(maxQuantity, current + 1))}><Plus size={14} /></button>
         </div>
         <span className={styles.configuredQuantityTotal} aria-live="polite">
-          {totalKeyrings.toLocaleString("it-IT")} portachiavi in tutto
+          {totalPieces.toLocaleString("it-IT")} {components ? "pezzi" : "portachiavi"} in tutto
         </span>
       </div>}
       {goToCheckout && <p role="status" className={styles.checkoutAdded}><Check size={16} aria-hidden="true" /> Aggiunto al carrello</p>}
       <div className={styles.configuredActions}>
         <button type="button" className={goToCheckout ? styles.secondary : buttonClass} disabled={blocked} onClick={() => void add()}>
           {busy ? "Aggiunta…" : goToCheckout ? "Aggiungi ancora" : sourceProject ? "Aggiungi al carrello"
-            : bundleSize ? "Aggiungi il bundle al carrello" : "Aggiungi la configurazione al carrello"} <ShoppingCart size={18} />
+            : isBundle ? "Aggiungi il bundle al carrello" : "Aggiungi la configurazione al carrello"} <ShoppingCart size={18} />
         </button>
         {goToCheckout ? <Link href="/checkout" prefetch={false} className={buttonClass}>Vai al checkout <ArrowRight size={18} /></Link>
           : sourceProject && <button type="button" className={styles.secondary} disabled={blocked} onClick={() => void add(true)}>

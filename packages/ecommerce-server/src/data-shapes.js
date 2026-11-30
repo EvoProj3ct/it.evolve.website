@@ -90,6 +90,11 @@ export const configurationDetails = () => f.object({
     trackUrl: f.text(512, opt),
   }), 3, { ...opt, min: 3, default: undefined }),
 }, { ...opt, immutable: true });
+export const bundleComponents = () => f.array(f.object({
+  code: f.text(100),
+  name: f.text(200),
+  quantity: f.integer(1000, { min: 1 }),
+}), 20, { ...opt, min: 1, default: undefined });
 export const publicLine = (includePersonalizationId = false) =>
   f.object({
     lineId: publicId(),
@@ -99,6 +104,7 @@ export const publicLine = (includePersonalizationId = false) =>
     code: f.text(100),
     kind: f.choice(["physical", "service", "delivery"]),
     quantity: f.integer(1000, { min: 1 }),
+    components: bundleComponents(),
     price: taxPrice(),
     totals: totals(),
     personalization: f.object({
