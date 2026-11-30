@@ -1,7 +1,7 @@
 export const keyringMatteColors: Readonly<Record<"black" | "white" | "grey" | "ruby" | "navy" | "ice" | "teal" | "mint" | "yellow" | "lavender" | "pink" | "beige" | "brown" | "orange", { readonly name: string; readonly hex: string }>>;
 export function keyringColorName(hex: string): string | undefined;
 
-export type KeyringShape = "rectangle" | "square" | "circle" | "triangle" | "ellipse" | "heart" | "star" | "hexagon" | "cube";
+export type KeyringShape = "rectangle" | "square" | "circle" | "triangle" | "ellipse" | "heart" | "star" | "hexagon" | "cube" | "tree" | "gift";
 export type KeyringTextSize = "small" | "medium" | "large";
 export type KeyringTextOrientation = "horizontal" | "vertical";
 export type KeyringRelief = "flat" | "raised" | "recessed";
@@ -11,7 +11,8 @@ export type KeyringPosition = { x: number; y: number };
 export type KeyringLettering = KeyringPosition & { size: KeyringTextSize; orientation: KeyringTextOrientation; relief?: KeyringRelief; font?: KeyringFont };
 export type KeyringSymbolKind = "star" | "smile" | "thumb" | "arcade" | "ghost" | "heart" | "instagram" | "nfc" | "linkedin" | "user" | "link"
   | "car" | "euro" | "plane" | "ticket"
-  | "suitcase" | "tire" | "medicalBag" | "wrench" | "door" | "coffee" | "storefront" | "house" | "leaf";
+  | "suitcase" | "tire" | "medicalBag" | "wrench" | "door" | "coffee" | "storefront" | "house" | "leaf"
+  | "sportsCar" | "tools" | "stethoscope" | "support" | "truck" | "joystick" | "question" | "racket";
 export type KeyringSymbolMode = "outline" | "fill" | "cut";
 export type KeyringSymbolSize = KeyringTextSize | "logotype";
 export type KeyringSymbolChoice = { kind: KeyringSymbolKind; mode: KeyringSymbolMode; face: KeyringFace; size: KeyringSymbolSize; relief: KeyringRelief };
@@ -45,6 +46,8 @@ export const keyringSymbolWidths: Readonly<Record<KeyringTextSize, number>>;
 export const keyringSymbolBackingRatio: number;
 export function keyringSymbolHasBacking(symbol: Pick<KeyringSymbolChoice, "kind" | "mode" | "relief">): boolean;
 export const keyringHoleRadius: number;
+export function keyringAllowsLettering(shape: KeyringShape, face: KeyringFace): boolean;
+export function keyringFaceDecoration(shape: KeyringShape, face: KeyringFace): readonly (readonly KeyringPosition[])[];
 export function keyringOutline(shape: KeyringShape): KeyringPosition[];
 export function keyringDepth(shape: KeyringShape): number;
 export function keyringHoles(shape: KeyringShape): (KeyringPosition & { id: string; dx: number; dy: number; reach: number })[];

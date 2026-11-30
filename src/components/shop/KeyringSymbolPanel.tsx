@@ -11,6 +11,7 @@ import styles from "./Shop.module.css";
 
 const businessSymbols = new Set<KeyringSymbolKind>([
   "suitcase", "tire", "medicalBag", "wrench", "door", "coffee", "storefront", "house", "leaf",
+  "tools", "stethoscope", "support", "truck",
 ]);
 
 function SymbolIcon({ kind, mode = "fill" }: { kind: KeyringSymbolKind; mode?: KeyringSymbolMode }) {

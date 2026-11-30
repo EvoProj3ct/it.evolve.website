@@ -4,9 +4,9 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
-import { ArrowUp, ArrowUpRight, BookOpen, Check, CircleDot, Download, Eraser, MoveHorizontal, Palette, Pause, Play, Plus, RotateCcw, Shapes, Smartphone, Sparkles, Type, Upload, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, BookOpen, Check, CircleDot, Download, Eraser, Gift, MoveHorizontal, Palette, Pause, Play, Plus, RotateCcw, Shapes, Smartphone, Sparkles, TreePine, Type, Upload, Volume2, VolumeX, X } from "lucide-react";
 import {
-  cleanKeyringLettering, defaultKeyringLettering, keyringDesignLabels, keyringFontNames, keyringFonts,
+  cleanKeyringLettering, defaultKeyringLettering, keyringAllowsLettering, keyringDesignLabels, keyringFontNames, keyringFonts,
   keyringHoleName, keyringHoleOptions, keyringRaisedFontName, keyringReliefNames, keyringReliefs, keyringSizesForRelief,
   keyringTextLimit, keyringTextOrientationNames, keyringTextOrientations, keyringTextSizeNames,
   type KeyringFace, type KeyringFont, type KeyringLettering, type KeyringRelief, type KeyringTextOrientation, type KeyringTextSize,
@@ -26,7 +26,7 @@ import { RecordDemoAudio } from "./RecordDemoAudio";
 import { ConfiguredPurchase } from "./ConfiguredPurchase";
 import { RelatedProducts } from "./RelatedProducts";
 import type { KeyringEditor } from "./ProductScene";
-import { colorName, defaultConfiguration, KEYRING_SHAPES, LINKER_PRESETS, PRODUCTS, productColors, type LogoAsset, type ProductConfiguration, type ProductId } from "./products";
+import { colorName, defaultConfiguration, KEYRING_SHAPES, LINKER_LOGO_MIN_BUNDLE_SIZE, LINKER_PRESETS, PRODUCTS, productColors, type LogoAsset, type ProductConfiguration, type ProductId } from "./products";
 import styles from "./Shop.module.css";
 
 const ProductScene = dynamic(() => import("./ProductScene"), { ssr: false, loading: () => <span className={styles.sceneLoading}>L’oggetto prende forma…</span> });
@@ -70,7 +70,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     }
   }, [isDisk]);
   const linkerCount = linkerBundleSize(linkerOffer) ?? 1;
-  const canAttachLogo = !isDisk && linkerCount >= 20;
+  const canAttachLogo = !isDisk && linkerCount >= LINKER_LOGO_MIN_BUNDLE_SIZE;
   const orderLogo = canAttachLogo ? logoAttachment : null;
   const [discSource, setDiscSource] = useState<DiscSource>("ai");
   const presets = isDisk ? DISK_PRESETS : LINKER_PRESETS;
@@ -85,14 +85,14 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const activeLettering = configuration.keyring[face];
   const activeRelief = activeLettering.relief ?? defaultKeyringLettering.relief;
   const availableSizes = keyringSizesForRelief(activeRelief);
-  const activeText = face === "front" ? configuration.text : configuration.keyring.back.text;
+  const frontText = keyringAllowsLettering(configuration.shape, "front") ? configuration.text : "";
+  const activeText = face === "front" ? frontText : configuration.keyring.back.text;
   const hasLettering = Boolean(activeText.trim());
   const hasLogotype = symbols.some(symbol => symbol.face === face && symbol.size === "logotype");
   const canUseLogotype = useMemo(() => {
     const choices = configuration.keyring.symbols;
     const selected = choices?.[activeSymbol];
     if (canvasTool !== "symbol" || !choices || !selected || selected.mode === "cut" || hasLettering) return false;
-    if (selected.size === "logotype") return true;
     const nextLayout = layoutKeyringSymbols(configuration, choices.map((symbol, index) =>
       index === activeSymbol ? { ...symbol, size: "logotype" } : symbol));
     return Boolean(nextLayout[activeSymbol]) && symbolLayout.every((symbol, index) => !symbol || Boolean(nextLayout[index]));
@@ -106,10 +106,10 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     return keyringTextLimit(configuration.shape, lettering.orientation, lettering.size, lettering.relief);
   };
   const invalidFaces = (["front", "back"] as const).filter(side =>
-    (side === "front" ? configuration.text : configuration.keyring.back.text).trim().length > textLimit(side));
-  const changeLettering = (side: KeyringFace, patch: Partial<KeyringLettering>) => setConfiguration(current => ({
+    (side === "front" ? frontText : configuration.keyring.back.text).trim().length > textLimit(side));
+  const changeLettering = (side: KeyringFace, patch: Partial<KeyringLettering>) => setConfiguration(current => keyringAllowsLettering(current.shape, side) ? ({
     ...current, keyring: { ...current.keyring, [side]: { ...current.keyring[side], ...patch } },
-  }));
+  }) : current);
   const changeRelief = (relief: KeyringRelief) => {
     const sizes = keyringSizesForRelief(relief);
     changeLettering(face, {
@@ -121,6 +121,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const changeText = (value: string, side = face) => {
     const text = cleanKeyringLettering(value);
     setConfiguration(current => {
+      if (!keyringAllowsLettering(current.shape, side)) return current;
       let keyring = current.keyring;
       if (!text && keyring.symbols?.length) {
         keyring = { ...keyring, symbols: pinKeyringSymbols(current) };
@@ -148,6 +149,18 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
       hole: keyringHoleName(shape, current.keyring.hole) ? current.keyring.hole : keyringHoleOptions(shape)[0].id,
     },
   }));
+  function selectFace(side: KeyringFace) {
+    setFace(side);
+    if (canvasTool === "text" && !keyringAllowsLettering(configuration.shape, side)) setCanvasTool("rotate");
+  }
+  function toggleTextTool() {
+    if (canvasTool === "text") {
+      setCanvasTool("rotate");
+      return;
+    }
+    if (!keyringAllowsLettering(configuration.shape, face)) setFace("back");
+    setCanvasTool("text");
+  }
   const canvasEditor: KeyringEditor = {
     face,
     tool: canvasTool === "shape" || canvasTool === "colors" ? "rotate" : canvasTool,
@@ -403,8 +416,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
               </div>
               {!isDisk && <div className={styles.keyringCanvasTools}>
                 <div role="group" aria-label="Faccia del portachiavi">
-                  <button type="button" aria-pressed={face === "front"} onClick={() => setFace("front")}>Fronte</button>
-                  <button type="button" aria-pressed={face === "back"} onClick={() => setFace("back")}>Retro</button>
+                  <button type="button" aria-pressed={face === "front"} onClick={() => selectFace("front")}>Fronte</button>
+                  <button type="button" aria-pressed={face === "back"} onClick={() => selectFace("back")}>Retro</button>
                 </div>
                 <div role="group" aria-label="Strumenti dell’anteprima">
                   <button type="button" aria-pressed={canvasTool === "rotate"} onClick={() => setCanvasTool("rotate")}><RotateCcw size={15} />Ruota</button>
@@ -417,7 +430,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                   <button type="button" aria-pressed={canvasTool === "hole"} onClick={() => setCanvasTool("hole")}><CircleDot size={15} />Foro</button>
                   <button type="button" ref={textTool} aria-expanded={toolPanel === "text"}
                     aria-controls={toolPanel === "text" ? "keyring-tool-panel" : undefined}
-                    onClick={() => setCanvasTool(toolPanel === "text" ? "rotate" : "text")}><Type size={15} />Scritta</button>
+                    onClick={toggleTextTool}><Type size={15} />Scritta</button>
                   <button type="button" ref={symbolTool} aria-expanded={toolPanel === "symbol"}
                     aria-controls={toolPanel === "symbol" ? "keyring-tool-panel" : undefined}
                     onClick={() => setCanvasTool(toolPanel === "symbol" ? "rotate" : "symbol")}><Sparkles size={15} aria-hidden="true" />Simboli</button>
@@ -433,10 +446,15 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                   <h3 id="keyring-tool-title">{panelTitle}</h3>
                   <button type="button" aria-label="Chiudi il pannello" onClick={closeToolPanel}><X size={16} aria-hidden="true" /></button>
                 </div>
+                {toolPanel === "shape" && configuration.shape === "gift" && <p className={styles.keyringSymbolHint}>
+                  Nastri e fiocco sul fronte. Puoi scrivere sul retro.
+                </p>}
                 {toolPanel === "shape" ? <div className={styles.shapeOptions}>
                   {KEYRING_SHAPES.map(shape => (
                     <button type="button" key={shape.id} aria-pressed={configuration.shape === shape.id} onClick={() => changeShape(shape.id)}>
-                      <span aria-hidden="true">{shape.symbol}</span>{shape.name}
+                      {shape.id === "tree" ? <TreePine size={23} aria-hidden="true" />
+                        : shape.id === "gift" ? <Gift size={23} aria-hidden="true" /> : <span aria-hidden="true">{shape.symbol}</span>}
+                      {shape.name}
                     </button>
                   ))}
                 </div> : toolPanel === "colors" ? colorPicker : toolPanel === "symbol" ? <KeyringSymbolPanel face={face} symbols={symbols}
@@ -513,7 +531,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                       aria-label="Rimuovi il logo"><X size={15} /></button></div>}
                   {uploadError && <p className={styles.error} role="alert">{uploadError}</p>}
                 </> : <p className={styles.logoBundleNotice}>
-                  Prendi il <strong>bundle da 20 in su</strong> per caricare il tuo logo e avere un design su misura.{" "}
+                  Prendi il <strong>bundle da {LINKER_LOGO_MIN_BUNDLE_SIZE} in su</strong> per caricare il tuo logo e avere un design su misura.{" "}
                   <a href="#design-su-misura">Scopri come <ArrowUpRight size={13} aria-hidden="true" /></a>
                 </p>}
               </div>
@@ -541,12 +559,12 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                 disabled={(canAttachLogo && uploading) || invalidFaces.length > 0 || unplacedSymbols}
                 prepare={() => ({
                   color: configuration.primary,
-                  inscription: configuration.text.trim() || undefined,
+                  inscription: frontText.trim() || undefined,
                   logoAsset: orderLogo,
                   details: { kind: linkerOffer, secondaryColor: configuration.secondary, shape: configuration.shape,
                     hole: configuration.keyring.hole,
                     ...(placedSymbols.length > 0 && { symbols: placedSymbols }),
-                    front: configuration.text.trim() ? configuration.keyring.front : undefined,
+                    front: frontText.trim() ? configuration.keyring.front : undefined,
                     back: configuration.keyring.back.text.trim()
                       ? { ...configuration.keyring.back, text: configuration.keyring.back.text.trim() } : undefined },
                 })} />}
@@ -559,7 +577,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
       {!isDisk && <section id="design-su-misura" className={styles.linkerBespoke} aria-labelledby="linker-bespoke-title">
         <div className={styles.linkerBespokeCopy}>
           <h2 id="linker-bespoke-title">Affidati<span>.</span></h2>
-          <p>Dal <strong>bundle da 20 portachiavi</strong>, un designer specializzato Evolve rielabora il logo che hai caricato per valorizzarlo nella stampa 3D. Il disegno può dare forma a tutto il portachiavi.</p>
+          <p>Dal <strong>bundle da {LINKER_LOGO_MIN_BUNDLE_SIZE} portachiavi</strong>, un designer specializzato Evolve rielabora il logo che hai caricato per valorizzarlo nella stampa 3D. Il disegno può dare forma a tutto il portachiavi.</p>
           <p>Dopo il pagamento riceverai una proposta in <strong>I tuoi progetti</strong>. Puoi approvarla o chiedere fino a <strong>due correzioni</strong>. La produzione parte dopo la tua approvazione.</p>
         </div>
         <Image className={styles.linkerBespokeImage} src="/shop/e-linker-design-su-misura-schizzo.webp"

@@ -1,5 +1,5 @@
 import {
-  keyringLogotypeWidthLimits, keyringSymbolFitsSurface, keyringSymbolRadius, keyringSymbolsOverlap, keyringSymbolWidth,
+  keyringAllowsLettering, keyringLogotypeWidthLimits, keyringSymbolFitsSurface, keyringSymbolRadius, keyringSymbolsOverlap, keyringSymbolWidth,
   type KeyringFace, type KeyringPosition, type KeyringSymbol, type KeyringSymbolChoice,
 } from "@evolve/ecommerce-server/keyring-design";
 import { keyringLetteringLayout, keyringLogoLayout } from "./keyringGeometry";
@@ -26,6 +26,7 @@ function candidates(configuration: ProductConfiguration, symbol: KeyringSymbolCh
 }
 
 function inscriptionOn(configuration: ProductConfiguration, face: KeyringFace) {
+  if (!keyringAllowsLettering(configuration.shape, face)) return "";
   return (face === "back" ? configuration.keyring.back.text : configuration.text).trim();
 }
 
@@ -49,7 +50,7 @@ export function keyringSymbolVisibleOn(symbol: KeyringSymbolChoice, face: Keyrin
 
 function surfaceMarks(configuration: ProductConfiguration, face: KeyringFace) {
   const back = face === "back";
-  const logo = !back && !!configuration.logo;
+  const logo = !back && keyringAllowsLettering(configuration.shape, face) && !!configuration.logo;
   const inscription = inscriptionOn(configuration, face);
   const marks = [];
   if (inscription) marks.push(letteringMark(configuration, face, inscription));

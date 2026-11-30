@@ -32,6 +32,7 @@ export function keyringColorName(hex) {
 export const keyringShapeNames = Object.freeze({
   rectangle: "Rettangolo", square: "Quadrato", circle: "Cerchio", triangle: "Triangolo",
   ellipse: "Ellisse", heart: "Cuore", star: "Stella", hexagon: "Esagono", cube: "Cubetto",
+  tree: "Albero di Natale", gift: "Pacchetto regalo",
 });
 export const keyringShapes = Object.freeze(Object.keys(keyringShapeNames));
 export const keyringTextSizes = Object.freeze(["small", "medium", "large"]);
@@ -49,10 +50,12 @@ export const keyringSymbolNames = Object.freeze({
   star: "Stella", smile: "Smile", thumb: "Pollice in su", arcade: "Mangiapunti arcade",
   ghost: "Fantasmino", heart: "Cuore · Mi piace", instagram: "Instagram", nfc: "NFC",
   linkedin: "LinkedIn", user: "Profilo", link: "Collegamento",
-  car: "Auto", euro: "Euro", plane: "Aereo", ticket: "Biglietto",
+  car: "Auto", sportsCar: "Auto sportiva", euro: "Euro", plane: "Aereo", ticket: "Ticket · Biglietto",
   suitcase: "Valigia · Viaggi", tire: "Pneumatico · Gommista", medicalBag: "Borsa medica",
   wrench: "Chiave inglese", door: "Porta", coffee: "Tazza · Bar",
-  storefront: "Negozio", house: "Casa", leaf: "Foglia",
+  storefront: "Shop · Negozio", house: "Casa", leaf: "Foglia", tools: "Chiave inglese e martello",
+  stethoscope: "Stetoscopio", support: "Assistenza", truck: "Camion", joystick: "Joystick",
+  question: "Punto interrogativo", racket: "Racchetta da tennis",
 });
 export const keyringSymbolKinds = Object.freeze(Object.keys(keyringSymbolNames));
 // The outer contour is also the stencil. Inner details form closed printable shapes.
@@ -89,7 +92,6 @@ export const keyringSymbolArtwork = Object.freeze({
   },
   user: {
     outline: "M69 32 Q69 45 61 52 Q84 58 87 79 Q87 87 79 87 H21 Q13 87 13 79 Q16 58 39 52 Q31 45 31 32 A19 19 0 1 1 69 32Z",
-    details: "M29 75 Q35 63 50 63 Q65 63 71 75 Q63 70 50 70 Q37 70 29 75Z",
   },
   link: {
     outline: "M18 54 L36 36 Q44 28 54 30 L65 19 Q76 8 86 19 Q96 29 85 42 L65 62 Q57 70 46 68 L34 80 Q24 91 14 81 Q4 70 18 54Z",
@@ -98,6 +100,36 @@ export const keyringSymbolArtwork = Object.freeze({
   car: {
     outline: "M11 54 Q11 41 24 37 L34 25 Q40 18 49 18 H61 Q71 18 77 28 L83 37 Q90 41 90 53 V66 Q90 73 82 73 H79 Q76 84 67 84 Q58 84 55 73 H44 Q41 84 32 84 Q22 84 19 73 Q11 72 11 65Z",
     details: "M33 40 L41 29 Q44 26 50 26 H60 Q65 26 68 31 L73 40Z",
+  },
+  sportsCar: {
+    outline: "M8 57 Q10 48 22 45 L32 32 Q39 25 49 25 H65 Q76 25 82 35 L87 45 Q94 47 94 55 V66 Q94 71 87 71 H83 Q80 82 71 82 Q62 82 59 71 H40 Q37 82 28 82 Q19 82 16 71 H13 Q7 71 7 64Z",
+    details: "M36 43 L42 35 Q45 32 50 32 H64 Q70 32 74 38 L78 43Z",
+  },
+  tools: {
+    outline: "M14 69 L38 46 L25 33 L19 39 Q16 42 12 38 L7 33 Q4 30 8 26 L28 7 Q32 4 36 8 L42 14 Q45 17 42 21 L37 26 L50 39 L63 27 Q61 17 68 12 Q74 8 80 10 L73 20 L82 27 L91 19 Q95 27 90 34 Q85 42 75 42 L62 53 L85 75 Q90 80 85 86 L81 90 Q76 95 70 89 L50 67 L26 90 Q20 96 14 90 L9 85 Q4 79 14 69Z",
+  },
+  stethoscope: {
+    outline: "M23 16 Q29 16 29 22 Q29 26 25 29 V40 Q25 53 38 53 Q51 53 51 40 V29 Q47 26 47 22 Q47 16 53 16 Q59 16 60 22 V40 Q60 58 44 63 V65 Q44 76 55 76 Q66 76 67 66 V62 Q63 59 63 53 Q63 44 72 44 Q82 44 82 53 Q82 61 76 63 V67 Q74 86 55 86 Q35 86 34 65 V63 Q15 60 15 40 V23 Q15 16 23 16Z",
+    details: "M75.5 53 A3.5 3.5 0 1 1 68.5 53 A3.5 3.5 0 1 1 75.5 53Z",
+  },
+  support: {
+    outline: "M15 47 Q15 13 50 13 Q85 13 85 47 Q91 49 91 57 V67 Q91 75 82 76 Q75 87 59 87 H51 Q45 87 45 81 Q45 75 51 75 H59 Q65 75 69 71 V55 Q69 48 74 46 Q74 26 50 26 Q26 26 26 46 Q32 48 32 55 V68 Q32 76 24 76 H18 Q9 76 9 67 V57 Q9 50 15 47Z",
+  },
+  truck: {
+    outline: "M9 29 Q9 21 17 21 H57 Q64 21 64 29 V38 H75 Q81 38 85 44 L92 56 V69 Q92 76 84 76 H80 Q78 85 68 85 Q58 85 55 76 H43 Q40 85 30 85 Q20 85 17 76 H15 Q8 76 8 69Z",
+    details: "M67 46 H74 Q77 46 80 50 L85 58 H67Z",
+  },
+  joystick: {
+    outline: "M62 27 Q62 35 55 39 V59 H71 Q80 59 85 67 L90 79 Q94 89 83 89 H17 Q6 89 10 79 L15 67 Q20 59 29 59 H43 V39 Q36 35 36 27 Q36 14 49 14 Q62 14 62 27Z",
+    details: "M76 75 A5 5 0 1 1 66 75 A5 5 0 1 1 76 75Z M34 75 A5 5 0 1 1 24 75 A5 5 0 1 1 34 75Z",
+  },
+  question: {
+    outline: "M90 50 A40 40 0 1 1 10 50 A40 40 0 1 1 90 50Z",
+    details: "M35 35 Q36 24 51 24 Q65 24 67 35 Q69 45 58 51 Q54 54 54 58 Q53 62 48 62 Q43 62 43 57 Q43 48 51 44 Q57 40 56 36 Q55 33 50 33 Q45 33 44 37 Q42 41 38 40 Q34 39 35 35Z M55.5 72 A6 6 0 1 1 43.5 72 A6 6 0 1 1 55.5 72Z",
+  },
+  racket: {
+    outline: "M30 57 Q22 45 31 29 Q42 11 65 10 Q83 10 89 24 Q95 41 81 56 Q70 68 53 68 L34 89 Q28 96 20 90 Q13 84 20 76 L35 60Z",
+    details: "M48 29 Q53 24 60 23 L60 32 H46Z M67 22 Q75 23 78 29 L77 34 H67Z M42 41 H58 V53 Q49 56 44 51 Q41 48 42 41Z M66 41 H75 Q72 49 65 52Z",
   },
   euro: {
     outline: "M81 16 Q88 20 83 28 Q80 33 75 30 Q66 24 57 25 Q44 25 38 37 H68 Q74 37 72 43 Q71 47 66 47 H34 L33 54 H64 Q70 54 68 60 Q67 64 62 64 H37 Q44 76 57 77 Q69 77 77 70 Q83 66 86 73 Q88 78 83 82 Q72 90 56 90 Q33 88 22 64 H14 Q8 64 8 59 Q8 54 14 54 H20 V47 H14 Q8 47 8 42 Q8 37 14 37 H23 Q32 13 55 11 Q70 9 81 16Z",
@@ -172,6 +204,7 @@ const letteringAreas = {
   rectangle: [2.55, 1.45, 0], square: [2.08, 1.85, 0], circle: [1.92, 1.67, 0],
   triangle: [1.45, .78, -.45], ellipse: [2.65, 1.18, 0], heart: [1.73, 1.06, -.18],
   star: [1.14, .78, -.015], hexagon: [1.78, 1.48, 0], cube: [1.65, 1.52, 0],
+  tree: [1.38, .86, -.17], gift: [2.42, 1.42, -.24],
 };
 const letteringHeights = { small: .22, medium: .34, large: .48 };
 export const keyringLetterSpacing = -.015;
@@ -249,6 +282,13 @@ const holes = {
   ],
   star: starHoles,
   hexagon: hexagonHoles,
+  tree: [option("top-point", "Punta in alto", 0, 1),
+    option("bottom-right", "Ramo in basso a destra", 1.8, -1.14),
+    option("bottom-left", "Ramo in basso a sinistra", -1.8, -1.14), sides[2]],
+  gift: [option("top-right", "Angolo in alto a destra", 1.82, .9),
+    option("top-left", "Angolo in alto a sinistra", -1.82, .9),
+    option("bottom-right", "Angolo in basso a destra", 1.56, -1.62),
+    option("bottom-left", "Angolo in basso a sinistra", -1.56, -1.62)],
   cube: [...corners(1, 1), ...sides],
 };
 export function keyringHoleOptions(shape) { return holes[shape]; }
@@ -298,6 +338,33 @@ function heartOutline() {
   return rightSide.concat(rightSide.slice(1, -1).reverse().map(({ x, y }) => ({ x: -x, y })));
 }
 
+const points = coordinates => coordinates.map(([x, y]) => ({ x, y }));
+const treeOutline = roundedPolygon(points([
+  [0, 1.97], [-1.07, .85], [-.66, .85], [-1.50, -.05], [-1.03, -.05], [-1.97, -1.15],
+  [-.43, -1.15], [-.43, -1.69], [.43, -1.69], [.43, -1.15], [1.97, -1.15],
+  [1.03, -.05], [1.50, -.05], [.66, .85], [1.07, .85],
+]), .14);
+const giftOutline = roundedPolygon(points([
+  [-1.61, -1.62], [1.61, -1.62], [1.61, .3], [1.86, .3], [1.86, .91], [.86, .91],
+  [1.16, 1.28], [1.12, 1.64], [.81, 1.81], [.49, 1.76], [0, 1.43],
+  [-.49, 1.76], [-.81, 1.81], [-1.12, 1.64], [-1.16, 1.28], [-.86, .91], [-1.86, .91],
+  [-1.86, .3], [-1.61, .3],
+]), .14);
+const giftRibbons = [
+  roundedPolygon(points([
+    [-.22, -1.48], [.22, -1.48], [.22, -.22], [1.47, -.22], [1.47, .19], [.22, .19],
+    [.22, .86], [-.22, .86], [-.22, .19], [-1.47, .19], [-1.47, -.22], [-.22, -.22],
+  ]), .055),
+  roundedPolygon(points([
+    [0, 1.29], [.45, 1.58], [.77, 1.68], [.99, 1.56], [1.02, 1.33], [.79, 1.03],
+    [.43, 1], [0, 1.13], [-.43, 1], [-.79, 1.03], [-1.02, 1.33], [-.99, 1.56],
+    [-.77, 1.68], [-.45, 1.58],
+  ]), .095),
+];
+
+export function keyringAllowsLettering(shape, face) { return shape !== "gift" || face === "back"; }
+export function keyringFaceDecoration(shape, face) { return shape === "gift" && face === "front" ? giftRibbons : []; }
+
 export function keyringOutline(shape) {
   const cached = outlineCache.get(shape);
   if (cached) return cached;
@@ -315,6 +382,8 @@ export function keyringOutline(shape) {
     points = roundedPolygon(keyringStarPoints, .135);
   } else if (shape === "hexagon") {
     points = roundedPolygon(keyringHexagonPoints, .19);
+  } else if (shape === "tree" || shape === "gift") {
+    points = shape === "tree" ? treeOutline : giftOutline;
   } else {
     const x = shape === "rectangle" ? 1.9 : shape === "cube" ? 1.325 : 1.6;
     const y = shape === "square" ? 1.6 : 1.325;
@@ -367,6 +436,21 @@ export function keyringHoles(shape) {
   return holes;
 }
 
+function signedContourClearance(outline, x, y) {
+  let inside = false;
+  let distance = Infinity;
+  for (let index = 0; index < outline.length; index++) {
+    const a = outline[index], b = outline[(index + 1) % outline.length];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (!lengthSquared) continue;
+    const position = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared));
+    distance = Math.min(distance, Math.hypot(x - a.x - dx * position, y - a.y - dy * position));
+    if ((a.y > y) !== (b.y > y) && x < a.x + dx * (y - a.y) / dy) inside = !inside;
+  }
+  return inside ? distance : -distance;
+}
+
 export function keyringSymbolFitsSurface(shape, holeId, symbol) {
   const { x, y } = symbol;
   if (symbol.size === "logotype") {
@@ -384,19 +468,10 @@ export function keyringSymbolFitsSurface(shape, holeId, symbol) {
   const holes = keyringHoles(shape);
   const hole = holes.find(point => point.id === holeId) ?? holes[0];
   if (Math.hypot(centerX - hole.x, centerY - hole.y) < keyringHoleRadius + radius + .14) return false;
-  const outline = keyringOutline(shape);
-  let inside = false;
-  let edgeDistance = Infinity;
-  for (let index = 0; index < outline.length; index++) {
-    const a = outline[index], b = outline[(index + 1) % outline.length];
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const lengthSquared = dx * dx + dy * dy;
-    if (!lengthSquared) continue;
-    const position = Math.max(0, Math.min(1, ((centerX - a.x) * dx + (centerY - a.y) * dy) / lengthSquared));
-    edgeDistance = Math.min(edgeDistance, Math.hypot(centerX - a.x - dx * position, centerY - a.y - dy * position));
-    if ((a.y > centerY) !== (b.y > centerY) && centerX < a.x + dx * (centerY - a.y) / dy) inside = !inside;
-  }
-  return inside && edgeDistance >= radius + .1 && (!cut || edgeDistance <= radius + .28);
+  const edgeDistance = signedContourClearance(keyringOutline(shape), centerX, centerY);
+  if (edgeDistance < radius + .1 || (cut && edgeDistance > radius + .28)) return false;
+  const decoration = keyringFaceDecoration(shape, cut ? "front" : symbol.face);
+  return decoration.every(loop => signedContourClearance(loop, centerX, centerY) <= -radius - .07);
 }
 
 export function keyringSymbolsOverlap(a, b) {
@@ -416,7 +491,7 @@ const limits = {
   circle: [[14, 10, 7], [10, 7, 5]], triangle: [[12, 8, 5], [7, 5, 3]],
   ellipse: [[17, 12, 8], [8, 6, 4]], heart: [[13, 9, 6], [8, 6, 4]],
   star: [[10, 7, 5], [7, 5, 3]], hexagon: [[14, 10, 7], [10, 7, 5]],
-  cube: [[12, 9, 6], [10, 7, 5]],
+  cube: [[12, 9, 6], [10, 7, 5]], tree: [[10, 7, 5], [6, 4, 3]], gift: [[16, 12, 8], [9, 6, 4]],
 };
 export const keyringMaxTextLength = 20;
 export function keyringTextLimit(shape, orientation, size, relief = defaultKeyringLettering.relief) {
@@ -442,7 +517,7 @@ export function keyringDesignLabels(shape, inscription, details) {
   return [
     keyringShapeNames[shape],
     hole && `Foro · ${hole}`,
-    faceLabel("Fronte", inscription, details.front),
+    keyringAllowsLettering(shape, "front") && faceLabel("Fronte", inscription, details.front),
     faceLabel("Retro", details.back?.text, details.back),
     ...((details.symbols ?? []).map((symbol, index) => [
       `Simbolo ${index + 1}`, keyringSymbolNames[symbol.kind], keyringSymbolModeNames[symbol.mode],

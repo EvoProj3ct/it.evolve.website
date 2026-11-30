@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import type { Font } from "three/examples/jsm/loaders/FontLoader.js";
-import { keyringSymbolBackingRatio, keyringSymbolHasBacking, type KeyringFace, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
+import { keyringAllowsLettering, keyringFaceDecoration, keyringSymbolBackingRatio, keyringSymbolHasBacking, type KeyringFace, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration } from "./products";
 import { keyringDepth, keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetterStackStep, keyringLetteringLayout,
   keyringLogoLayout, keyringOutline, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
@@ -158,6 +158,7 @@ function createRecess(primary: THREE.MeshStandardMaterial, lettering: THREE.Grou
 }
 
 const keyringRecessDepth = .036;
+const keyringRaisedDepth = .075;
 
 function traceRecess(target: Path2D, shapes: THREE.Shape[], x: number, y: number) {
   for (const shape of shapes) {
@@ -231,6 +232,12 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
     });
   }
   const base = add(body, keyringBaseGeometry(shape, depth), primary);
+  for (const loop of keyringFaceDecoration(configuration.shape, "front")) {
+    const ribbon = new THREE.Shape(loop.map(({ x, y }) => new THREE.Vector2(x, y)));
+    ribbon.closePath();
+    const geometry = new THREE.ExtrudeGeometry(ribbon, { depth: keyringRaisedDepth, bevelEnabled: false });
+    add(body, geometry, secondary, 0, 0, depth + .018).castShadow = true;
+  }
   let chain: KeyringChainRig | undefined;
   if (withChain) {
     const chainMetal = new THREE.MeshStandardMaterial({ color: "#b6bfbb", metalness: .92, roughness: .26 });
@@ -267,7 +274,8 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
   for (const face of ["front", "back"] as const) {
     const style = configuration.keyring[face];
     const back = face === "back";
-    const inscription = (back ? configuration.keyring.back.text : configuration.text).trim();
+    const inscription = keyringAllowsLettering(configuration.shape, face)
+      ? (back ? configuration.keyring.back.text : configuration.text).trim() : "";
     const font = fonts.get(keyringTypeface(style));
     const surfaceSymbols = positioned.filter(({ symbol }) => symbol.face === face && symbol.mode !== "cut");
     if ((!inscription || !font) && !surfaceSymbols.length) continue;
@@ -319,7 +327,7 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
       const shapes = keyringSymbolShapes(symbol);
       const surface = new THREE.Group();
       const embossed = symbol.relief === "raised";
-      const raisedDepth = .075;
+      const raisedDepth = keyringRaisedDepth;
       const backing = keyringSymbolHasBacking(symbol) ? raisedDepth * keyringSymbolBackingRatio : 0;
       const engraved = symbol.relief === "recessed" ? recess : undefined;
       const z = .02 + (engraved ? 0 : embossed ? -.002 : .001);
@@ -359,7 +367,7 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
     base.material = [caps.back, caps.front, primary];
   }
   const visibleSymbols = symbols.slice();
-  const logo = configuration.logo;
+  const logo = keyringAllowsLettering(configuration.shape, "front") ? configuration.logo : null;
   const logoLayout = keyringLogoLayout(configuration.shape, !!configuration.text.trim());
   if (logo?.kind === "svg") {
     try {

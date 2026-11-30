@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { keyringSymbolHasBacking, type KeyringFace } from "@evolve/ecommerce-server/keyring-design";
+import { keyringAllowsLettering, keyringFaceDecoration, keyringSymbolHasBacking, type KeyringFace } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration, ProductId } from "./products";
 import { keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetteringLayout, keyringLogoLayout, keyringOutline, keyringTypeface } from "./keyringGeometry";
 import { keyringSymbolArtwork, layoutKeyringSymbols, symbolView } from "./keyringSymbols";
@@ -19,8 +19,9 @@ export function ProductIllustration({ product, configuration, showChain = true, 
   const holeX = 230 + hole.x * factor * (back ? -1 : 1), holeY = 242 - hole.y * factor;
   const chainAngle = Math.atan2(hole.dx * (back ? -1 : 1), hole.dy) * 180 / Math.PI;
   const reach = hole.reach * factor;
-  const logo = back ? null : configuration.logo;
-  const inscription = (back ? configuration.keyring.back.text : configuration.text).trim();
+  const allowsLettering = keyringAllowsLettering(configuration.shape, face);
+  const logo = !back && allowsLettering ? configuration.logo : null;
+  const inscription = allowsLettering ? (back ? configuration.keyring.back.text : configuration.text).trim() : "";
   const style = configuration.keyring[face];
   const layout = keyringLetteringLayout(configuration.shape, style, inscription, !!logo);
   const logoLayout = keyringLogoLayout(configuration.shape, !!inscription);
@@ -64,6 +65,9 @@ export function ProductIllustration({ product, configuration, showChain = true, 
             </g>
             <path d={outline} fill={configuration.primary} />
             <path d={outline} fill={`url(#${id}-surface)`} stroke="#ffffff50" strokeWidth="1.2" />
+            {keyringFaceDecoration(configuration.shape, face).map((loop, index) => <polygon key={index}
+              points={loop.map(({ x, y }) => `${230 + x * factor},${242 - y * factor}`).join(" ")}
+              fill={configuration.secondary} stroke="#10191430" strokeWidth="1.3" />)}
           </g>
         </g>
         {showChain && <ellipse cx="0" cy={-reach / 2} rx="5" ry={reach / 2 + 7} transform={`translate(${holeX} ${holeY}) rotate(${chainAngle})`} stroke={`url(#${id}-metal)`} strokeWidth="3" />}

@@ -50,6 +50,7 @@ export const SHOP_COLORS = [
 ] as const;
 
 export const LINKER_COLORS = Object.values(LINKER_MATTE);
+export const LINKER_LOGO_MIN_BUNDLE_SIZE = 50;
 export const LINKER_PRESETS = [
   { name: "Studio", primary: LINKER_MATTE.white.hex, secondary: LINKER_MATTE.navy.hex },
   { name: "Fumo", primary: LINKER_MATTE.black.hex, secondary: LINKER_MATTE.grey.hex },
@@ -82,12 +83,12 @@ export function productColors(product: ProductId) {
 }
 
 type SelectableKeyringShape = Exclude<KeyringShape, "cube">;
-const shapeSymbols: Record<SelectableKeyringShape, string> = {
+const shapeSymbols: Record<Exclude<SelectableKeyringShape, "tree" | "gift">, string> = {
   rectangle: "▭", square: "□", circle: "○", triangle: "△", ellipse: "⬭", heart: "♡", star: "☆", hexagon: "⬡",
 };
 export const KEYRING_SHAPES = keyringShapes
   .filter((id): id is SelectableKeyringShape => id !== "cube")
-  .map(id => ({ id, name: keyringShapeNames[id], symbol: shapeSymbols[id] }));
+  .map(id => ({ id, name: keyringShapeNames[id], symbol: id === "tree" || id === "gift" ? undefined : shapeSymbols[id] }));
 
 export const PRODUCTS = {
   "e-disk": {
@@ -146,10 +147,10 @@ export const PRODUCTS = {
       { question: "Posso regalarlo con un ricordo personale?", answer: "Sì: il collegamento può portare a un album, a un video o a una dedica online. I contenuti rimangono nella pagina collegata; il tag custodisce il collegamento, non i file. Per i ricordi privati scegli una destinazione con le impostazioni di accesso adatte." },
       {
         question: "Che cosa posso personalizzare?",
-        answer: "Scegli forma, colori, foro e scritte. Dal bundle da 20 puoi anche allegare il logo. Al link puoi pensarci dopo. Con uno smartphone compatibile puoi impostarlo e cambiarlo tutte le volte che vuoi dal nostro sito.",
+        answer: `Scegli forma, colori, foro e scritte. Dal bundle da ${LINKER_LOGO_MIN_BUNDLE_SIZE} puoi anche allegare il logo. Al link puoi pensarci dopo. Con uno smartphone compatibile puoi impostarlo e cambiarlo tutte le volte che vuoi dal nostro sito.`,
         link: { href: "/shop/e-linker/configura", label: "Configura e-linker" },
       },
-      { question: "Quale formato uso per il logo?", answer: "Dal bundle da 20 puoi allegare un file SVG, PNG o JPG fino a 2 MB. Se usi un SVG, converti prima eventuali testi in tracciati. Il nostro team userà il logo per preparare il design." },
+      { question: "Quale formato uso per il logo?", answer: `Dal bundle da ${LINKER_LOGO_MIN_BUNDLE_SIZE} puoi allegare un file SVG, PNG o JPG fino a 2 MB. Se usi un SVG, converti prima eventuali testi in tracciati. Il nostro team userà il logo per preparare il design.` },
       { question: "Il modello è pronto per la stampa?", answer: "L’anteprima serve a scegliere l’aspetto del portachiavi. Spessori, dimensioni, leggibilità del testo e lavorabilità del logo vengono verificati insieme prima della produzione." },
       {
         question: "Come richiedo il mio e-linker?",

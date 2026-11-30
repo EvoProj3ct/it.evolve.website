@@ -609,30 +609,20 @@
 .productPage[data-product="e-linker"] .requestButton { border-radius: 28px; }
 .productPage[data-product="e-linker"] { font-family: "HelveticaLocal", Helvetica, Arial, sans-serif; }
 .linkerColorStrip {
-  padding: clamp(14px, 2vw, 24px) var(--shop-gutter);
+  padding: clamp(14px, 2vw, 24px) 0;
   border-top: 1px solid #e1e8de;
-}
-.linkerColorCarousel {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(6px, 1vw, 16px);
-  max-width: 1180px;
-  margin-inline: auto;
 }
 .linkerColorTrack {
   display: flex;
   gap: clamp(8px, 1.2vw, 14px);
   margin: 0;
-  padding: 4px 4px 7px;
+  padding: 4px 0 7px;
   overflow-x: auto;
   list-style: none;
-  scroll-padding-inline: 4px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: #c8d5c2 transparent;
+  scrollbar-width: none;
 }
-.linkerColorTrack > li { flex: 0 0 clamp(102px, 12vw, 138px); min-width: 0; scroll-snap-align: start; }
+.linkerColorTrack::-webkit-scrollbar { display: none; }
+.linkerColorTrack > li { flex: 0 0 clamp(102px, 12vw, 138px); min-width: 0; }
 .linkerColorTrack a {
   display: grid;
   gap: 6px;
@@ -653,7 +643,8 @@
 }
 .linkerColorArt > svg { width: 78%; height: 88%; transition: transform .3s; }
 .linkerColorTrack a:is(:hover, :focus-visible) .linkerColorArt > svg { transform: translateY(-2px) rotate(-3deg) scale(1.04); }
-.linkerColorArrow {
+.linkerColorControls { display: flex; justify-content: flex-end; gap: 7px; padding: 6px var(--shop-gutter) 0; }
+.linkerColorControls button {
   display: grid;
   place-items: center;
   width: 36px;
@@ -663,8 +654,7 @@
   background: transparent;
   color: #38563c;
 }
-.linkerColorArrow:hover:not(:disabled) { background: #eef4e8; }
-.linkerColorArrow:disabled { opacity: .4; }
+.linkerColorControls button:hover { background: #eef4e8; }
 .linkerBespoke {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -870,6 +860,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .linkerStoryControls > .linkerStoryPlayback { display: none; }
+  .linkerColorControls > .linkerColorPlayback { display: none; }
   .cartoonNotes { display: none; }
   .shop *, .shop *::before, .shop *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
