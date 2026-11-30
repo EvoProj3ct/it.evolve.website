@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Check, Copy, Nfc, QrCode, Smartphone } from "lucide-react";
+import { ArrowLeft, Check, LockKeyhole, Nfc, QrCode, Smartphone } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ProductMark } from "./ProductMark";
+import { shopRanks } from "./ShopRankGhost";
 import controls from "./Storefront.module.css";
 import styles from "./LinkerNfcWriter.module.css";
 
@@ -12,6 +13,7 @@ type NfcReader = new () => {
   write(message: { records: { recordType: "url"; data: string }[] }, options: { overwrite: boolean; signal: AbortSignal }): Promise<void>;
 };
 type Feedback = { kind: "waiting" | "success" | "error" | "invalid" | "notice"; message: string };
+const personalSpaceRank = shopRanks[2];
 
 function getReader() {
   if (!window.isSecureContext || window.top !== window) return;
@@ -49,7 +51,6 @@ export function LinkerNfcWriter() {
   const [link, setLink] = useState("");
   const [available, setAvailable] = useState<boolean | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [pageCopy, setPageCopy] = useState<{ url: string; copied: boolean } | null>(null);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const activeWrite = useRef<AbortController | null>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -64,38 +65,20 @@ export function LinkerNfcWriter() {
     };
   }, []);
 
-  async function copyPage() {
-    const url = pageUrl();
-    try {
-      await navigator.clipboard.writeText(url);
-      setPageCopy({ url, copied: true });
-    } catch {
-      setPageCopy({ url, copied: false });
-    }
-  }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (activeWrite.current || available === null) return;
+    if (activeWrite.current || available !== true) return;
+    const Reader = getReader();
+    if (!Reader) {
+      setAvailable(false);
+      return;
+    }
     const url = parseLink(link);
     if (!url) {
       setFeedback({ kind: "invalid", message: "Inserisci un indirizzo web valido, per esempio https://esempio.it." });
       field.current?.focus();
       return;
     }
-    const Reader = getReader();
-    if (!Reader) {
-      try {
-        await navigator.clipboard.writeText(url);
-        setFeedback({ kind: "success", message: "Link copiato." });
-      } catch {
-        field.current?.focus();
-        field.current?.select();
-        setFeedback({ kind: "notice", message: "Copia il link selezionato dal menu del browser." });
-      }
-      return;
-    }
-
     const controller = new AbortController();
     activeWrite.current = controller;
     setFeedback({ kind: "waiting", message: "Avvicina e-linker al retro del telefono e tienilo fermo fino alla conferma." });
@@ -119,28 +102,6 @@ export function LinkerNfcWriter() {
         <ProductMark product="e-linker" className={styles.mark} />
       </div>
 
-      {available === false && <section className={styles.handoff} aria-labelledby="linker-nfc-handoff">
-        <Smartphone size={23} aria-hidden="true" />
-        <div>
-          <h2 id="linker-nfc-handoff">Apri dal telefono</h2>
-          <p>Per scrivere dal browser, apri questa pagina in Chrome su un telefono Android con NFC attivo.</p>
-          <div className={styles.actions}>
-            <button type="button" className={controls.secondary} onClick={copyPage}>Copia il link della pagina <Copy size={14} aria-hidden="true" /></button>
-            <button type="button" className={controls.secondary} aria-expanded={qrUrl !== null} aria-controls="linker-nfc-qr"
-              onClick={() => setQrUrl(current => current ? null : pageUrl())}>Accedi con QR <QrCode size={16} aria-hidden="true" /></button>
-          </div>
-          <div role="status" className={styles.copyFeedback}>
-            {pageCopy && (pageCopy.copied ? "Indirizzo della pagina copiato." : <>Copia questo indirizzo <span>{pageCopy.url}</span></>)}
-          </div>
-          <div id="linker-nfc-qr" hidden={!qrUrl}>
-            {qrUrl && <figure className={styles.qr}>
-              <QRCodeSVG value={qrUrl} size={208} marginSize={4} fgColor="#101914" title="QR per aprire Configura e-linker" />
-              <figcaption>Inquadra il codice con la fotocamera del telefono.</figcaption>
-            </figure>}
-          </div>
-        </div>
-      </section>}
-
       <form className={styles.form} onSubmit={submit} noValidate>
         <label htmlFor="linker-nfc-url">Link da scrivere</label>
         <input ref={field} id="linker-nfc-url" className={styles.field} type="text" inputMode="url"
@@ -149,20 +110,39 @@ export function LinkerNfcWriter() {
           aria-describedby={feedback?.kind === "invalid" ? "linker-nfc-feedback" : undefined}
           onChange={event => { setLink(event.target.value); setFeedback(null); }} />
         <div className={styles.actions}>
-          <button type="submit" className={controls.primary} disabled={available === null || waiting}>
-            {available === false ? <>Copia il link <Copy size={16} aria-hidden="true" /></> :
-              <>{waiting ? "Scrittura in corso…" : "Scrivi su e-linker"} <Nfc size={18} aria-hidden="true" /></>}
+          <button type="submit" className={controls.primary} disabled={available !== true || waiting}
+            aria-describedby={available === false ? "linker-nfc-handoff" : undefined}>
+            {waiting ? "Scrittura in corso…" : "Scrivi su e-linker"} <Nfc size={18} aria-hidden="true" />
           </button>
           {waiting && <button type="button" className={controls.secondary} onClick={() => activeWrite.current?.abort()}>Annulla</button>}
         </div>
-        {available !== null && <p className={styles.hint}>{available
-          ? "La scrittura sostituisce il link già presente sul tag."
-          : "Puoi usare il link copiato in un’app di scrittura NFC sul tuo telefono."}</p>}
+        {available === false && <div className={styles.handoff}>
+          <Smartphone size={22} aria-hidden="true" />
+          <div>
+            <p id="linker-nfc-handoff">Per iniziare la scrittura, apri questa pagina in Chrome su un telefono Android con NFC attivo. Inquadra il QR con la fotocamera del telefono per arrivare direttamente qui.</p>
+            <button type="button" className={controls.secondary} aria-expanded={qrUrl !== null} aria-controls="linker-nfc-qr"
+              onClick={() => setQrUrl(current => current ? null : pageUrl())}>
+              {qrUrl ? "Nascondi QR" : "Accedi con QR"} <QrCode size={16} aria-hidden="true" />
+            </button>
+            <div id="linker-nfc-qr" hidden={!qrUrl}>
+              {qrUrl && <div className={styles.qr}>
+                <QRCodeSVG value={qrUrl} size={208} marginSize={4} bgColor="#fff" fgColor="#101914" title="QR per aprire Configura e-linker" />
+              </div>}
+            </div>
+          </div>
+        </div>}
+        {available === true && <p className={styles.hint}>La scrittura sostituisce il link già presente sul tag.</p>}
         <div id="linker-nfc-feedback" className={styles.feedback} role="status">
           {feedback && <p data-kind={feedback.kind}>
             {feedback.kind === "success" && <Check size={18} aria-hidden="true" />}
             {feedback.message}
           </p>}
+        </div>
+        <div className={styles.personalSpace}>
+          <button type="button" className={controls.secondary} disabled aria-describedby="linker-nfc-personal-space">
+            Collega Spazio Personale <LockKeyhole size={15} aria-hidden="true" />
+          </button>
+          <p id="linker-nfc-personal-space" className={styles.hint}>Si sblocca al livello {personalSpaceRank.level} · {personalSpaceRank.name}</p>
         </div>
       </form>
     </div>

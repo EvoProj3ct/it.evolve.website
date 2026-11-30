@@ -60,18 +60,15 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 13px;
-  margin-bottom: 17px;
-  padding: 16px;
+  padding: 14px;
   border: 1px solid #dce6d7;
   border-radius: 14px;
   background: #f5f8f2;
 }
 .handoff > svg { color: #4c7441; }
-.handoff h2 { margin: 0; font-size: 15px; font-weight: 650; }
-.handoff p { margin: 5px 0 12px; color: #465942; font-size: 13px; line-height: 1.6; }
-.copyFeedback { color: #355632; font-size: 12px; overflow-wrap: anywhere; }
-.copyFeedback:not(:empty) { margin-top: 8px; }
-.copyFeedback > span { display: block; user-select: all; }
-.qr { display: grid; justify-items: start; gap: 8px; margin: 16px 0 0; }
+.handoff p { margin: 0 0 12px; color: #465942; font-size: 13px; line-height: 1.6; }
+.qr { margin-top: 12px; }
 .qr > svg { display: block; max-width: 100%; height: auto; border: 1px solid #dce6d7; border-radius: 10px; }
-.qr > figcaption { color: #465942; font-size: 12px; line-height: 1.6; }
+.personalSpace { display: grid; justify-items: start; gap: 7px; padding-top: 14px; border-top: 1px solid #e0e8dc; }
+.personalSpace button:disabled { border-color: #d9e5cf; background: #f7faf4; color: #5c7054; opacity: 1; }
+.personalSpace button > svg { flex: none; }

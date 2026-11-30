@@ -31,8 +31,13 @@ export function ShopNavigation() {
   const highlighted = hovered ?? current;
 
   return (
-    <header className={styles.globalHeader}>
-      <div className={styles.logoLink}><Link href="/" aria-label="Evolve, torna al sito"><Image src="/logoEvolve.png" alt="Evolve" width={61} height={49} priority /></Link><Link href="/shop/e-linker" className={styles.shopWord}>shop</Link></div>
+    <header className={styles.globalHeader} data-product={current}>
+      <div className={styles.logoLink}>
+        <Link href="/" aria-label="Evolve, torna al sito">
+          <Image src={current === "e-led" ? "/logo_bianco.png" : "/logoEvolve.png"} alt="Evolve" width={61} height={49} priority />
+        </Link>
+        <Link href="/shop/e-linker" className={styles.shopWord}>shop</Link>
+      </div>
       <nav ref={navRef} className={styles.productLinks} aria-label="Prodotti Evolve" onPointerLeave={() => setHovered(null)}>
         {visibleShopProducts.map(id => <Link key={id} data-nav-key={id} href={`/shop/${id}`} aria-current={current === id ? "page" : undefined} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button > 0) return;

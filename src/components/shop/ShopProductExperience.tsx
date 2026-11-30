@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
-import { ArrowUpRight, BookOpen, Check, CircleDot, Download, Eraser, MoveHorizontal, Pause, Play, Plus, RotateCcw, Shapes, Smartphone, Sparkles, Type, Upload, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, BookOpen, Check, CircleDot, Download, Eraser, MoveHorizontal, Palette, Pause, Play, Plus, RotateCcw, Shapes, Smartphone, Sparkles, Type, Upload, Volume2, VolumeX, X } from "lucide-react";
 import {
   cleanKeyringLettering, defaultKeyringLettering, keyringDesignLabels, keyringFontNames, keyringFonts,
   keyringHoleName, keyringHoleOptions, keyringRaisedFontName, keyringReliefNames, keyringReliefs, keyringSizesForRelief,
@@ -14,6 +14,7 @@ import {
 import { isLinkerOfferKind, linkerBundleSize, linkerBundleSizes, linkerOfferKind, type LinkerOfferKind } from "@evolve/ecommerce-server/keyring-offers";
 import { ProductMark } from "./ProductMark";
 import { LinkerBundleArtwork } from "./LinkerBundleArtwork";
+import { LinkerColorCarousel } from "./LinkerColorCarousel";
 import { LinkerPile } from "./LinkerPile";
 import { LinkerStoryCarousel } from "./LinkerStoryCarousel";
 import { KeyringSymbolPanel } from "./KeyringSymbolPanel";
@@ -48,9 +49,10 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const [configuration, setConfiguration] = useState<ProductConfiguration>(() => defaultConfiguration(product));
   const [logoAttachment, setLogoAttachment] = useState<LogoAsset | null>(null);
   const [face, setFace] = useState<KeyringFace>("front");
-  const [canvasTool, setCanvasTool] = useState<KeyringEditor["tool"] | "shape">("rotate");
+  const [canvasTool, setCanvasTool] = useState<KeyringEditor["tool"] | "shape" | "colors">("rotate");
   const [symbolSelection, setSymbolSelection] = useState<number>();
   const shapeTool = useRef<HTMLButtonElement>(null);
+  const colorsTool = useRef<HTMLButtonElement>(null);
   const textTool = useRef<HTMLButtonElement>(null);
   const symbolTool = useRef<HTMLButtonElement>(null);
   const [viewerTheme, setViewerTheme] = useState<"light" | "dark">("dark");
@@ -95,9 +97,10 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
       index === activeSymbol ? { ...symbol, size: "logotype" } : symbol));
     return Boolean(nextLayout[activeSymbol]) && symbolLayout.every((symbol, index) => !symbol || Boolean(nextLayout[index]));
   }, [activeSymbol, canvasTool, configuration, hasLettering, symbolLayout]);
-  const toolPanel = canvasTool === "shape" || canvasTool === "text" || canvasTool === "symbol" ? canvasTool : null;
+  const toolPanel = canvasTool === "shape" || canvasTool === "colors" || canvasTool === "text" || canvasTool === "symbol" ? canvasTool : null;
   const faceLabel = face === "front" ? "sul fronte" : "sul retro";
-  const panelTitle = toolPanel === "shape" ? "Scegli la forma" : `${toolPanel === "symbol" ? "Simboli" : "Scritta"} ${faceLabel}`;
+  const panelTitle = toolPanel === "shape" ? "Scegli la forma" : toolPanel === "colors" ? "Colori"
+    : `${toolPanel === "symbol" ? "Simboli" : "Scritta"} ${faceLabel}`;
   const textLimit = (side: KeyringFace) => {
     const lettering = configuration.keyring[side];
     return keyringTextLimit(configuration.shape, lettering.orientation, lettering.size, lettering.relief);
@@ -147,7 +150,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   }));
   const canvasEditor: KeyringEditor = {
     face,
-    tool: canvasTool === "shape" ? "rotate" : canvasTool,
+    tool: canvasTool === "shape" || canvasTool === "colors" ? "rotate" : canvasTool,
     selectedSymbol: activeSymbol,
     onHole: changeHole,
     onText: changeLettering,
@@ -162,7 +165,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
       : activeSymbol >= 0 ? "Trascina un simbolo" : "Aggiungi un simbolo")
     : canvasTool === "erase" ? "Clicca sul dettaglio da cancellare" : "Ruota liberamente in 3D";
   function closeToolPanel() {
-    const button = toolPanel === "shape" ? shapeTool : toolPanel === "symbol" ? symbolTool : textTool;
+    const button = toolPanel === "shape" ? shapeTool : toolPanel === "colors" ? colorsTool
+      : toolPanel === "symbol" ? symbolTool : textTool;
     button.current?.focus();
     setCanvasTool("rotate");
   }
@@ -180,6 +184,8 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const videoRef = useRef<HTMLVideoElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const heroAudio = useRef<RecordDemoAudio | null>(null);
   const heroAudioSequence = useRef(0);
 
@@ -197,6 +203,13 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     if (heroPlaying) void video.play().catch(() => setHeroPlaying(false));
     else video.pause();
   }, [heroPlaying]);
+  useEffect(() => {
+    if (isDisk) return;
+    const updateVisibility = () => setShowBackToTop(window.scrollY > 280);
+    updateVisibility();
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    return () => window.removeEventListener("scroll", updateVisibility);
+  }, [isDisk]);
   useEffect(() => {
     if (!isDisk) return;
     const stop = () => {
@@ -285,6 +298,10 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     const second = (first + 1 + Math.floor(Math.random() * (colors.length - 1))) % colors.length;
     setConfiguration(current => ({ ...current, primary: colors[first].hex, secondary: colors[second].hex }));
   };
+  const colorPicker = <ProductColorPicker product={product} value={configuration} inViewer={!isDisk}
+    onChange={(channel, hex) => setConfiguration(current => ({ ...current, [channel]: hex }))}
+    onSwap={() => setConfiguration(current => ({ ...current, primary: current.secondary, secondary: current.primary }))}
+    onShuffle={shuffleColors} />;
   const download = () => {
     const { primary, secondary, shape, text, logo } = configuration;
     const offer = { offer: diskOffer, includedRecords: diskOffer === "bundle" ? 3 : 0, ...(diskOffer === "bundle" && { discs: bundleDiscs }) };
@@ -295,20 +312,24 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     link.href = url; link.download = `evolve-${product}-configurazione.json`; link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const colorStudies = (
+  function chooseColorPreset(preset: { primary: string; secondary: string }) {
+    setConfiguration(current => ({ ...current, primary: preset.primary, secondary: preset.secondary }));
+    document.getElementById("config-title")?.focus({ preventScroll: true });
+    document.getElementById("configura")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+  const colorStudies = isDisk && (
     <section className={styles.colorStudies} aria-labelledby="studies-title">
       <h2 id="studies-title">Nei colori che preferisci<span>.</span></h2>
       <div className={styles.studyGrid}>{presets.map((preset, index) => (
         <a key={preset.name} href="#configura" className={styles.studyLink} aria-label={`Personalizza ${product}: abbinamento ${preset.name}`} onClick={event => {
           event.preventDefault();
-          setConfiguration(current => ({ ...current, primary: preset.primary, secondary: preset.secondary }));
-          document.getElementById("configura")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+          chooseColorPreset(preset);
         }}>
           <figure>
-            <div className={styles.studyArtwork} data-study={index} style={isDisk ? undefined : { "--study-tone": preset.primary } as CSSProperties}>
+            <div className={styles.studyArtwork} data-study={index}>
               <ProductMark product={product} primary={preset.primary} secondary={preset.secondary} />
             </div>
-            <figcaption><span className={styles.studyDetails}><span>{preset.name}</span>{!isDisk && <small><i style={swatchStyle(preset.primary)} /><i style={swatchStyle(preset.secondary)} />{colorName(preset.primary)} · {colorName(preset.secondary)}</small>}</span><span className={styles.studyAction}>{isDisk ? "Prova il mix" : "Scegli l’abbinamento"} <ArrowUpRight size={15} /></span></figcaption>
+            <figcaption><span>{preset.name}</span><span className={styles.studyAction}>Prova il mix <ArrowUpRight size={15} /></span></figcaption>
           </figure>
         </a>
       ))}</div>
@@ -322,7 +343,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
       <section ref={heroRef} className={styles.hero} aria-labelledby="product-title">
         <div className={styles.heroGrid}>
           <div className={styles.heroCopy}>
-            <h1 id="product-title" className={styles.productTitle}>{info.name}</h1>
+            <h1 id="product-title" ref={titleRef} tabIndex={isDisk ? undefined : -1} className={styles.productTitle}>{info.name}</h1>
             <p className={styles.heroTagline}>{info.tagline}</p>
             <p className={styles.heroDescription}>{info.description}</p>
             <div className={styles.heroActions}>
@@ -360,7 +381,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
 
       <section id="configura" className={styles.configurator} aria-labelledby="config-title">
         <div className={styles.configHeading}>
-          <h2 id="config-title">{isDisk ? <>Unico.<br />Come te</> : "Sbizzarrisciti"}<span>.</span></h2>
+          <h2 id="config-title" tabIndex={-1}>{isDisk ? <>Unico.<br />Come te</> : "Sbizzarrisciti"}<span>.</span></h2>
           {isDisk && <p>Due colori. Trenta possibilità per ognuno. Trova la combinazione che vorresti sul tuo tavolo.</p>}
         </div>
         <div className={styles.configGrid}>
@@ -390,6 +411,9 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                   <button type="button" ref={shapeTool} aria-expanded={toolPanel === "shape"}
                     aria-controls={toolPanel === "shape" ? "keyring-tool-panel" : undefined}
                     onClick={() => setCanvasTool(toolPanel === "shape" ? "rotate" : "shape")}><Shapes size={15} aria-hidden="true" />Forma</button>
+                  <button type="button" ref={colorsTool} aria-expanded={toolPanel === "colors"}
+                    aria-controls={toolPanel === "colors" ? "keyring-tool-panel" : undefined}
+                    onClick={() => setCanvasTool(toolPanel === "colors" ? "rotate" : "colors")}><Palette size={15} aria-hidden="true" />Colori</button>
                   <button type="button" aria-pressed={canvasTool === "hole"} onClick={() => setCanvasTool("hole")}><CircleDot size={15} />Foro</button>
                   <button type="button" ref={textTool} aria-expanded={toolPanel === "text"}
                     aria-controls={toolPanel === "text" ? "keyring-tool-panel" : undefined}
@@ -415,7 +439,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                       <span aria-hidden="true">{shape.symbol}</span>{shape.name}
                     </button>
                   ))}
-                </div> : toolPanel === "symbol" ? <KeyringSymbolPanel face={face} symbols={symbols}
+                </div> : toolPanel === "colors" ? colorPicker : toolPanel === "symbol" ? <KeyringSymbolPanel face={face} symbols={symbols}
                   canUseLogotype={canUseLogotype} hasLettering={hasLettering}
                   selection={activeSymbol} onSelect={setSymbolSelection} onRemove={eraseSymbol}
                   onChange={symbols => setConfiguration(current => ({ ...current, keyring: { ...current.keyring, symbols } }))} /> : <>
@@ -457,9 +481,9 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
           </div>
 
           <div className={styles.configPanel}>
-            <fieldset className={styles.controlGroup}><legend>Trova i tuoi colori</legend>
-              <ProductColorPicker product={product} value={configuration} onChange={(channel, hex) => setConfiguration(current => ({ ...current, [channel]: hex }))} onSwap={() => setConfiguration(current => ({ ...current, primary: current.secondary, secondary: current.primary }))} onShuffle={shuffleColors} />
-              <div className={styles.presets}><span>Abbinamenti</span><div>{presets.map(preset => <button type="button" key={preset.name} aria-pressed={configuration.primary === preset.primary && configuration.secondary === preset.secondary} onClick={() => setConfiguration(current => ({ ...current, primary: preset.primary, secondary: preset.secondary }))}><i style={swatchStyle(preset.primary)} /><i style={swatchStyle(preset.secondary)} />{preset.name}</button>)}</div></div>
+            <fieldset className={styles.controlGroup}><legend>{isDisk ? "Trova i tuoi colori" : "Abbinamenti"}</legend>
+              {isDisk && colorPicker}
+              <div className={styles.presets}>{isDisk && <span>Abbinamenti</span>}<div>{presets.map(preset => <button type="button" key={preset.name} aria-pressed={configuration.primary === preset.primary && configuration.secondary === preset.secondary} onClick={() => setConfiguration(current => ({ ...current, primary: preset.primary, secondary: preset.secondary }))}><i style={swatchStyle(preset.primary)} /><i style={swatchStyle(preset.secondary)} />{preset.name}</button>)}</div></div>
             </fieldset>
             {!isDisk && <>
               <fieldset id="offerta-e-linker" className={styles.linkerOffers}>
@@ -577,8 +601,13 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
           </div>
         </section>
 
+        {!isDisk && <LinkerColorCarousel onChoose={chooseColorPreset} />}
         <RelatedProducts current={product} />
       </ProductEnd>
+      {!isDisk && showBackToTop && <button type="button" className={styles.backToTop} aria-label="Torna all’inizio della pagina" title="Torna su" onClick={() => {
+        titleRef.current?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      }}><ArrowUp size={18} aria-hidden="true" /></button>}
     </main>
   );
 }
