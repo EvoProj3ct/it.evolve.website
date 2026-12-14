@@ -5,6 +5,8 @@ import { cartCountSchema, cartSchema, checkoutOptionsSchema, guestCartChangesSch
 import { storefrontAuth } from "./storefront-auth";
 import { projectAssetSchema, projectSchema, projectsSchema, reviewProjectSchema, saveIdeaSchema, savedIdeaSchema, savedIdeasSchema } from "@/lib/ecommerce/contracts";
 import { storefrontLegal } from "./storefront-legal";
+import { shopLegalDocuments } from "@/lib/ecommerce/legal-documents";
+import { salesTermsText } from "@/lib/ecommerce/sales-terms";
 import { commerceBoundary, commerceJson, CommerceServiceError, limitedJson, parseInput, query } from "./ecommerce-http";
 
 const empty = z.object({}).strict();
@@ -135,7 +137,13 @@ export async function handleCommerce(request: Request, operation: Operation, raw
       if (!legal.checkoutTermsPath || !legal.checkoutTermsVersion)
         throw new CommerceServiceError(503, "LEGAL_NOT_CONFIGURED", "Le condizioni di acquisto non sono ancora disponibili.");
       if (input.acceptedTermsVersion !== legal.checkoutTermsVersion)
-        throw new CommerceServiceError(409, "TERMS_CHANGED", "Le condizioni di acquisto sono cambiate. Aggiorna il riepilogo.");
+        throw new CommerceServiceError(409, "TERMS_CHANGED", "Le condizioni di vendita sono cambiate. Ricarica il checkout per leggerle.");
+      input.salesTerms = {
+        version: legal.checkoutTermsVersion,
+        text: salesTermsText(shopLegalDocuments["condizioni-vendita"].title),
+      };
+      input.acceptedTermsVersion = input.policyTermsVersion ?? input.acceptedTermsVersion;
+      delete input.policyTermsVersion;
     }
     if (guest && operation === "projectFile" && input.asset !== "preview")
       throw new CommerceServiceError(404, "PROJECT_FILE_NOT_FOUND", "Il file non è disponibile.");
@@ -164,7 +172,7 @@ export async function handleCommerce(request: Request, operation: Operation, raw
     }
     const upstreamId = response.headers.get("x-request-id");
     const atlasRequestId = upstreamId && /^[a-f0-9-]{36}$/i.test(upstreamId) ? upstreamId : undefined;
-    const value = await limitedJson(response, 1048576).catch(error => {
+    let value = await limitedJson(response, 1048576).catch(error => {
       if (operation === "verifyPayment") console.warn("storefront.ecommerce.payment_verification_invalid_response", {
         atlasStatus: response.status,
         atlasRequestId,
@@ -193,6 +201,10 @@ export async function handleCommerce(request: Request, operation: Operation, raw
       const retry = response.headers.get("retry-after");
       if (response.status === 429 && retry && /^\d{1,5}$/.test(retry)) error.retryAfter = Math.min(86400, Number(retry));
       throw error;
+    }
+    if (operation === "checkoutOptions" && value && typeof value === "object" && !Array.isArray(value)) {
+      const methods = response.headers.get("x-commerce-payment-methods");
+      if (methods) value = { ...value, paymentMethods: methods.split(",") };
     }
     const checked = specification.output.safeParse(value);
     if (!checked.success) throw new CommerceServiceError(502, "ATLAS_RESPONSE_INVALID", "Il servizio ha restituito dati non validi.");

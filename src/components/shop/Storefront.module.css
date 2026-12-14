@@ -350,6 +350,8 @@
 }
 .checkoutAccount h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.025em; }
 .checkoutAccount p { max-width: 58ch; margin: 0; line-height: 1.5; }
+.checkoutInformation { max-width: 760px; margin-bottom: 30px; color: #35533c; font-size: .9rem; line-height: 1.55; }
+.checkoutInformation > p { margin: .25rem 0 0; }
 .checkoutForm { display: grid; gap: 33px; max-width: 880px; }
 .checkoutForm[hidden] { display: none; }
 .checkoutForm fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { shopLegalDocuments, shopLegalPath, type ShopLegalDocument } from "@/lib/ecommerce/legal-documents";
+import { initialSalesTermsVersion, salesTermsForVersion, shopSeller } from "@/lib/ecommerce/sales-terms";
+import { LegalGuaranteeNotice } from "@/components/shop/ShopPurchaseInformation";
 import styles from "@/components/legal/LegalPage.module.css";
 import documentStyles from "./ShopLegal.module.css";
 
-const email = "infoevolvecompany@gmail.com";
+const email = shopSeller.email;
 const contact = <a href={`mailto:${email}`}>{email}</a>;
 const seller = "Evolve Srls, Via Ciciliano 59/b, 00036 Palestrina (RM), P. IVA 18138881000";
 
@@ -86,8 +88,9 @@ async function getDocument(params: Props["params"]) {
   if (!Object.hasOwn(shopLegalDocuments, documento)) notFound();
   const id = documento as ShopLegalDocument;
   const document = shopLegalDocuments[id];
-  if (versione !== document.version) notFound();
-  return { id, ...document };
+  const salesSections = id === "condizioni-vendita" ? salesTermsForVersion(versione) : undefined;
+  if (id === "condizioni-vendita" ? !salesSections && versione !== initialSalesTermsVersion : versione !== document.version) notFound();
+  return { id, title: document.title, version: versione, salesSections };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -96,13 +99,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ShopLegalPage({ params }: Props) {
-  const { id, title, version } = await getDocument(params);
-  const entries = sections[id];
+  const { id, title, version, salesSections } = await getDocument(params);
+  const entries = salesSections
+    ? salesSections.map(entry => ({
+      ...entry,
+      content: <>
+        {entry.paragraphs.map(paragraph => <p key={paragraph}>{paragraph.includes(email)
+          ? paragraph.split(email).map((part, index) => index ? <span key={index}>{contact}{part}</span> : part)
+          : paragraph}</p>)}
+        {entry.id === "ordine" && <p><Link href={shopLegalPath("privacy-shop")}>Informativa privacy dello shop</Link></p>}
+        {entry.id === "recesso" && <p><a href="#modulo-recesso">Vai al modulo tipo di recesso</a></p>}
+        {entry.fields && <ul className={styles.legalList}>{entry.fields.map(field => <li key={field}>{field}</li>)}</ul>}
+        {entry.id === "garanzia" && <LegalGuaranteeNotice initiallyOpen />}
+      </>,
+    }))
+    : sections[id];
+  const date = version.slice(0, 10);
   return <main id="shop-content" className={`${styles.page} ${documentStyles.page}`}>
     <article className={styles.inner}>
       <header className={documentStyles.heading}>
         <h1>{title}</h1>
-        <p>Versione <time dateTime={version}>14 dicembre 2026</time></p>
+        <p>Versione {version} · <time dateTime={date}>{new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "UTC" }).format(new Date(date))}</time></p>
       </header>
       <div className={styles.document}>
         <nav className={styles.index} aria-label="Indice del documento">

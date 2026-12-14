@@ -1,0 +1,40 @@
+.information {
+  display: grid;
+  gap: .65rem;
+  max-width: 760px;
+  padding: 1rem 0;
+  border-block-start: 1px solid #d5e0d1;
+  color: #35533c;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+
+.information p {
+  margin: 0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.2rem;
+}
+
+.information a,
+.guarantee a,
+.guarantee summary {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.guarantee summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.guarantee img {
+  display: block;
+  width: min(100%, 595px);
+  height: auto;
+  margin: .75rem 0 .4rem;
+}

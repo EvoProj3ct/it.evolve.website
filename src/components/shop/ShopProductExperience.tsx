@@ -17,6 +17,7 @@ import { LinkerBundleArtwork } from "./LinkerBundleArtwork";
 import { LinkerColorCarousel } from "./LinkerColorCarousel";
 import { LinkerPile } from "./LinkerPile";
 import { LinkerStoryCarousel } from "./LinkerStoryCarousel";
+import { ShopPurchaseInformation } from "./ShopPurchaseInformation";
 import { KeyringSymbolPanel } from "./KeyringSymbolPanel";
 import { keyringSymbolVisibleOn, layoutKeyringSymbols, pinKeyringSymbols, removeKeyringSymbol, saveKeyringSymbolPosition } from "./keyringSymbols";
 import { ProductColorPicker } from "./ProductColorPicker";
@@ -572,6 +573,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                 })} />}
             {isDisk && <button type="button" onClick={download} className={styles.downloadButton}><Download size={15} /> Salva la tua configurazione</button>}
             {!isDisk && <Link href="/contact" prefetch={false} className={styles.downloadButton}>Vuoi qualcosa che non trovi qui? Parliamone. <ArrowUpRight size={15} /></Link>}
+            {!isDisk && <ShopPurchaseInformation product />}
           </div>
         </div>
       </section>

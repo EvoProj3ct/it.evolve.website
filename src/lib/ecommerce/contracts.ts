@@ -93,7 +93,18 @@ export const saveCartSchema = cartChangesSchema.extend({ guestImportId: publicId
   const existing = value.items.filter(item => !item.personalization && !item.sourceProjectId);
   return value.items.length - existing.length <= 1 && new Set(existing.map(cartLineKey)).size === existing.length;
 });
-export const checkoutOptionsSchema = z.object({ revision: integer, termsVersion: text(80).min(1), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(30), maxLines: integer.min(1).max(98), maxQuantity: integer.min(1).max(1000), maxGrossMinor: integer, quoteTtlSeconds: integer.min(1).max(1800), requireIndividualTaxCode: z.boolean(), requireCompanyVat: z.boolean(), options: z.array(z.object({ publicId: publicIdSchema, mode: modeSchema, label: text(200), details: text(500), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(30), price: priceSchema, totals: totalsSchema, freeShippingFromMinor: integer.min(1).optional(), freeShippingIncludesPastPurchases: z.boolean().optional() }).strict()).max(20) }).strict();
+export const checkoutOptionsSchema = z.object({
+  revision: integer, termsVersion: text(80).min(1),
+  countries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(30),
+  paymentMethods: z.array(z.enum(["card", "paypal"])).max(2).optional(),
+  maxLines: integer.min(1).max(98), maxQuantity: integer.min(1).max(1000), maxGrossMinor: integer,
+  quoteTtlSeconds: integer.min(1).max(1800), requireIndividualTaxCode: z.boolean(), requireCompanyVat: z.boolean(),
+  options: z.array(z.object({
+    publicId: publicIdSchema, mode: modeSchema, label: text(200), details: text(500),
+    countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(30), price: priceSchema, totals: totalsSchema,
+    freeShippingFromMinor: integer.min(1).optional(), freeShippingIncludesPastPurchases: z.boolean().optional(),
+  }).strict()).max(20),
+}).strict();
 const selectionInput = z.object({ mode: modeSchema, optionPublicId: publicIdSchema }).strict();
 export const quoteInputSchema = z.object({ cartPublicId: publicIdSchema, cartRevision: integer, policyRevision: integer, termsVersion: text(80).min(1), idempotencyKey: publicIdSchema, billing: billingSchema, shipping: addressSchema.optional(), fulfillmentSelections: z.array(selectionInput).min(1).max(2), discountCode: discountCodeSchema.optional() }).strict().refine(value => new Set(value.fulfillmentSelections.map(item => item.mode)).size === value.fulfillmentSelections.length && !(value.fulfillmentSelections.some(item => item.mode === "shipping") && value.fulfillmentSelections.some(item => item.mode === "pickup"))).refine(value => value.fulfillmentSelections.some(item => item.mode === "shipping") === !!value.shipping);
 const orderLineSchema = z.object({ lineId: publicIdSchema, productPublicId: publicIdSchema, listingRevision: integer, title: text(200), code: text(100), kind: z.enum(["physical", "service", "delivery"]), quantity: integer.min(1).max(1000), components: bundleComponentsSchema.optional(), price: priceSchema, totals: totalsSchema, personalization: personalizationSummarySchema.optional() }).strict();
@@ -152,6 +163,7 @@ export const placeOrderSchema = z.object({
   quotePublicId: publicIdSchema,
   idempotencyKey: publicIdSchema,
   acceptedTermsVersion: text(80).min(1),
+  policyTermsVersion: text(80).min(1).optional(),
 }).strict();
 export const placedOrderSchema = z.object({ order: orderSchema, replayed: z.boolean() }).strict();
 export const startPaymentSchema = z.object({ expectedRevision: integer, idempotencyKey: publicIdSchema }).strict();

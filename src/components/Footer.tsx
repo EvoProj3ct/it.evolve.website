@@ -55,6 +55,8 @@ export function SiteFooter({ shopTermsPath }: { shopTermsPath?: string }) {
             <Link href={shopTermsPath ? shopLegalPath("privacy-shop") : "/privacy"}>{shopTermsPath ? "Privacy shop" : "Privacy"}</Link>
             {shopTermsPath && <>
               <Link href={shopTermsPath}>Condizioni di vendita</Link>
+              <Link href={`${shopTermsPath}#recesso`}>Recesso e resi</Link>
+              <Link href={`${shopTermsPath}#garanzia`}>Garanzia legale</Link>
               <Link href={shopLegalPath("condizioni-account")}>Condizioni dell’account</Link>
             </>}
             <Link href="/cookie-policy">Cookie Policy</Link>

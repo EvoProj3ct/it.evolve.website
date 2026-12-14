@@ -13,9 +13,14 @@ import { BundleContents, PersonalizationText } from "./ShopPersonalization";
 import { OrderAddresses } from "./ShopAddress";
 import { AddressFields, BillingFields, readAddressFields, readBillingFields } from "./ShopBillingFields";
 import { CartProductArtwork, ResourceFeedback, ShopPageHeader } from "./ShopPreviewShared";
+import { ShopPurchaseInformation } from "./ShopPurchaseInformation";
+import { isLinkerOfferKind } from "@evolve/ecommerce-server/keyring-offers";
 import { useStorefrontResource } from "./useStorefrontResource";
 import common from "./CommercePreview.module.css";
 import styles from "./Storefront.module.css";
+
+const countryNames = new Intl.DisplayNames("it-IT", { type: "region" });
+const paymentNames = { card: "Carte di credito e debito", paypal: "PayPal" };
 
 async function loadCheckout(store: ShopStore, signal: AbortSignal, refresh: boolean, guest: boolean) {
   if (guest) {
@@ -83,10 +88,12 @@ export function ShopCheckout({ termsPath, termsVersion, guest }: { termsPath: st
   const discountCode = discountInput.trim().toUpperCase();
   const physicalOptions = data?.policy.options.filter(option => option.mode !== "service" && data.cart.items.filter(item => item.kind === "physical").every(item => item.fulfillmentModes?.includes(option.mode))) || [];
   const serviceOptions = data?.policy.options.filter(option => option.mode === "service" && data.cart.items.filter(item => item.kind === "service").every(item => item.fulfillmentModes?.includes("service"))) || [];
+  const shippingCountries = [...new Set(physicalOptions.filter(option => option.mode === "shipping").flatMap(option => option.countries))];
+  const paymentMethods = data?.policy.paymentMethods?.map(method => paymentNames[method]);
   const account = data?.account ?? { kind: guestKind, name: "", email: "" };
   const cartReady = (guest ? data?.guestLines === guestCart : !guestCart.length) && !!data && data.cart.status === "active" && !!data.cart.id && data.cart.items.length > 0 && !data.cart.requiresReview && data.cart.items.every(item => item.state === "available");
   const remaining = quote ? Math.max(0, Math.ceil((new Date(quote.expiresAt).getTime() - now) / 1000)) : 0;
-  const termsReady = !!termsPath && !!quote && termsVersion === quote.termsVersion;
+  const termsReady = Boolean(termsPath && termsVersion && quote);
   async function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!data || !cartReady || data.link?.checkoutReady === false || lock.current || resource.refreshing) return;
     const form = new FormData(event.currentTarget);
@@ -135,7 +142,12 @@ export function ShopCheckout({ termsPath, termsVersion, guest }: { termsPath: st
     if (!orderIntent.current) orderIntent.current = { quoteId: quote.id, key: crypto.randomUUID() };
     lock.current = true; setBusy(true); setError("");
     try {
-      const result = await storefrontMutate(`${apiPrefix}/orders/place`, "POST", { quotePublicId: orderIntent.current.quoteId, idempotencyKey: orderIntent.current.key, acceptedTermsVersion: quote.termsVersion }, placedOrderSchema);
+      const result = await storefrontMutate(`${apiPrefix}/orders/place`, "POST", {
+        quotePublicId: orderIntent.current.quoteId,
+        idempotencyKey: orderIntent.current.key,
+        acceptedTermsVersion: termsVersion,
+        policyTermsVersion: quote.termsVersion,
+      }, placedOrderSchema);
       if (guest && data?.guestLines) removePurchasedGuestLines(data.guestLines);
       cartChanged();
       if (!guest) store.dispatch(shopApi.util.invalidateTags(["Orders"]));
@@ -149,6 +161,11 @@ export function ShopCheckout({ termsPath, termsVersion, guest }: { termsPath: st
     } finally { lock.current = false; setBusy(false); }
   }
   return <main id="shop-content" className={common.page}><ShopPageHeader title="Dai forma alle tue scelte" />
+    <div className={styles.checkoutInformation}>
+      <ShopPurchaseInformation />
+      {shippingCountries.length > 0 && <p><strong>Destinazioni di spedizione</strong> {shippingCountries.map(code => countryNames.of(code) ?? code).join(", ")}.</p>}
+      {!!paymentMethods?.length && <p><strong>Metodi di pagamento</strong> {paymentMethods.join(" · ")}. Il pagamento avviene su Stripe Checkout.</p>}
+    </div>
     {guest && guestCart.length > 0 && !quote && (
       <aside className={styles.checkoutAccount} aria-label="Vantaggi dell’account">
         <div>
@@ -175,7 +192,8 @@ export function ShopCheckout({ termsPath, termsVersion, guest }: { termsPath: st
                 <option value="company">Azienda</option>
               </select>
             </label>
-          </div><p className={styles.help}>Come usiamo i tuoi dati è spiegato nell’<Link href={shopLegalPath("privacy-shop")} target="_blank" rel="noreferrer" prefetch={false}>informativa privacy dello shop</Link>.</p></>}
+          </div></>}
+          <p className={styles.help}>Come usiamo i tuoi dati è spiegato nell’<Link href={shopLegalPath("privacy-shop")} target="_blank" rel="noreferrer" prefetch={false}>informativa privacy dello shop</Link>.</p>
           <BillingFields account={account} guest={guest} billing={data.billing} countries={data.policy.countries}
             country={billingCountry} onCountry={setBillingCountry}
             requireTaxCode={account.kind === "individual" && data.policy.requireIndividualTaxCode}
@@ -224,10 +242,30 @@ export function ShopCheckout({ termsPath, termsVersion, guest }: { termsPath: st
               <small>{line.quantity} × {money(line.price.unitMinor)} · {line.price.taxMode === "inclusive" ? "IVA inclusa" : "IVA esclusa"}</small>
               <BundleContents components={line.components} quantity={line.quantity} />
               {line.personalization && <PersonalizationText value={line.personalization} showBundle={!line.components} />}
+              {quote.billing.kind === "individual" && line.personalization &&
+                (line.personalization.hasLogo || (line.personalization.details && isLinkerOfferKind(line.personalization.details.kind) &&
+                  (("back" in line.personalization.details && line.personalization.details.back?.text) ||
+                    (line.personalization.inscription && line.personalization.inscription !== "e-linker.")))) &&
+                <small>Recesso escluso per questa personalizzazione. La garanzia legale resta valida.</small>}
             </div>
           </div>
           <strong>{money(line.totals.grossMinor)}</strong>
         </div>
-      )}</div><dl className={styles.totals}><div><dt>Imponibile</dt><dd>{money(quote.totals.netMinor)}</dd></div><div><dt>IVA</dt><dd>{money(quote.totals.taxMinor)}</dd></div>{quote.discount && <div><dt>Sconto incluso · {quote.discount.code} ({quote.discount.percent}%)</dt><dd>−{money(quote.discount.amountMinor)}</dd></div>}{quote.fulfillmentSelections.some(option => option.mode === "shipping" && option.price.unitMinor === 0) && <div><dt>Spedizione</dt><dd>Gratuita</dd></div>}<div><dt>Totale da pagare</dt><dd>{money(quote.totals.grossMinor)}</dd></div></dl><OrderAddresses billing={quote.billing} shipping={quote.shipping} />{quote.fulfillmentSelections.map(option => <p className={styles.notice} key={option.optionPublicId}><strong>{option.label}</strong><br />{option.details}</p>)}{termsReady ? <label className={styles.check}><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} disabled={busy || uncertain} /><span>Accetto le <Link href={termsPath} target="_blank" rel="noreferrer" prefetch={false}>condizioni di acquisto</Link> ({quote.termsVersion}).</span></label> : <p className={styles.notice}>La conferma sarà disponibile quando le condizioni di acquisto saranno pubblicate.</p>}{uncertain && <p className={styles.notice}>L’esito della conferma non è ancora noto. Ripeti lo stesso tentativo{!guest && <> oppure <Link href="/account/ordini">controlla i tuoi ordini</Link></>} prima di iniziare un altro acquisto.</p>}<button type="button" className={styles.primary} disabled={busy || !accepted || !termsReady || !remaining && !uncertain} onClick={() => void place()}>{busy ? "Conferma…" : uncertain ? "Verifica la conferma" : "Ordina con obbligo di pagare"}<ArrowRight size={17} /></button><p className={styles.help}>Il pagamento si effettua nel passaggio successivo, su Stripe Checkout.</p>{!uncertain && <button className={styles.secondary} type="button" disabled={busy} onClick={() => { setQuote(null); setAccepted(false); quoteIntent.current = null; orderIntent.current = null; }}>Rivedi i dati</button>}</section>}
+      )}</div>
+        <dl className={styles.totals}>
+          <div><dt>Imponibile</dt><dd>{money(quote.totals.netMinor)}</dd></div>
+          <div><dt>IVA</dt><dd>{money(quote.totals.taxMinor)}</dd></div>{quote.discount && <div><dt>Sconto incluso · {quote.discount.code} ({quote.discount.percent}%)</dt><dd>−{money(quote.discount.amountMinor)}</dd></div>}{quote.fulfillmentSelections.some(option => option.mode === "shipping" && option.price.unitMinor === 0) && <div><dt>Spedizione</dt><dd>Gratuita</dd></div>}<div><dt>Totale da pagare</dt><dd>{money(quote.totals.grossMinor)}</dd></div>
+        </dl>
+        <OrderAddresses billing={quote.billing} shipping={quote.shipping} />
+        {quote.fulfillmentSelections.map(option => <p className={styles.notice} key={option.optionPublicId}><strong>{option.label}</strong><br />{option.details}</p>)}
+        {termsReady ? <label className={styles.check}>
+          <input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} disabled={busy || uncertain} />
+          <span>Accetto le <Link href={termsPath} target="_blank" rel="noreferrer" prefetch={false}>condizioni di vendita</Link> ({termsVersion}).</span>
+        </label> : <p className={styles.notice}>La conferma sarà disponibile quando le condizioni di vendita saranno pubblicate.</p>}
+        {uncertain && <p className={styles.notice}>L’esito della conferma non è ancora noto. Ripeti lo stesso tentativo{!guest && <> oppure <Link href="/account/ordini">controlla i tuoi ordini</Link></>} prima di iniziare un altro acquisto.</p>}
+        <button type="button" className={styles.primary} disabled={busy || !accepted || !termsReady || !remaining && !uncertain} onClick={() => void place()}>{busy ? "Conferma…" : uncertain ? "Verifica la conferma" : "Ordina con obbligo di pagare"}<ArrowRight size={17} /></button>
+        <p className={styles.help}>Il pagamento si effettua nel passaggio successivo, su Stripe Checkout.</p>
+        {!uncertain && <button className={styles.secondary} type="button" disabled={busy} onClick={() => { setQuote(null); setAccepted(false); quoteIntent.current = null; orderIntent.current = null; }}>Rivedi i dati</button>}
+      </section>}
     </>}</>}</main>;
 }
