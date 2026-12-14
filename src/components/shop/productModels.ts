@@ -4,7 +4,7 @@ import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import type { Font } from "three/examples/jsm/loaders/FontLoader.js";
 import { keyringAllowsLettering, keyringFaceDecoration, keyringSymbolBackingRatio, keyringSymbolHasBacking, type KeyringFace, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration } from "./products";
-import { keyringDepth, keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetterStackStep, keyringLetteringLayout,
+import { keyringDepth, keyringFaceLettering, keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetterStackStep, keyringLetteringLayout,
   keyringLogoLayout, keyringOutline, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
 import type { KeyringChainRig } from "./KeyringChainPhysics";
 import { layoutKeyringSymbols } from "./keyringSymbols";
@@ -113,7 +113,7 @@ function fitXY(object: THREE.Object3D, width: number, height: number, y: number,
 
 function createRecess(primary: THREE.MeshStandardMaterial, lettering: THREE.Group, text: THREE.Group) {
   const canvas = document.createElement("canvas");
-  const resolution = 1024;
+  const resolution = 1536;
   const span = 5;
   canvas.width = resolution;
   canvas.height = resolution;
@@ -272,7 +272,7 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
   const updateRecess: Partial<Record<KeyringFace, () => void>> = {};
   const caps = { front: primary, back: primary };
   for (const face of ["front", "back"] as const) {
-    const style = configuration.keyring[face];
+    const style = keyringFaceLettering(configuration, face);
     const back = face === "back";
     const inscription = keyringAllowsLettering(configuration.shape, face)
       ? (back ? configuration.keyring.back.text : configuration.text).trim() : "";
@@ -337,7 +337,11 @@ export function createKeyring(configuration: ProductConfiguration, fonts: Readon
       if (backing) {
         const silhouette = keyringSymbolShapes({ ...symbol, mode: "cut" });
         const underlay = new THREE.ExtrudeGeometry(silhouette, { depth: backing, bevelEnabled: false, curveSegments: 12 });
+        const walls = underlay.groups[1];
+        underlay.setDrawRange(walls.start, walls.count);
         add(surface, underlay, secondary).castShadow = true;
+        const inset = new THREE.ShapeGeometry(keyringSymbolShapes(symbol, true), 12);
+        add(surface, inset, secondary, 0, 0, backing).castShadow = false;
       }
       const geometry = embossed
         ? new THREE.ExtrudeGeometry(shapes, { depth: raisedDepth - backing, bevelEnabled: false, curveSegments: 12 })

@@ -55,7 +55,9 @@ function privateQuery<T, Arg = void>(path: string | ((arg: Arg) => string), sche
     privateResult(() => storefrontGet(typeof path === "string" ? path : path(arg), schema, signal), getState);
 }
 
-const orderPath = (id: string) => `/orders/${encodeURIComponent(id)}`;
+export type OrderQuery = string | { id: string; guest: true };
+export const orderPath = (order: OrderQuery) => typeof order === "string"
+  ? `/orders/${encodeURIComponent(order)}` : `/guest/orders/${encodeURIComponent(order.id)}`;
 type TrackingPage = { orderId: string; delivery: string; cursor: string; version: number };
 type TrackingDelivery = { orderId: string; id: string; version: number };
 
@@ -102,11 +104,11 @@ export const shopApi = createApi({
       }, getState),
       providesTags: ["Orders"],
     }),
-    order: builder.query<z.infer<typeof orderSchema>, string>({
+    order: builder.query<z.infer<typeof orderSchema>, OrderQuery>({
       queryFn: privateQuery(orderPath, orderSchema),
       providesTags: ["Orders"],
     }),
-    paymentStatus: builder.query<z.infer<typeof paymentSchema>, string>({
+    paymentStatus: builder.query<z.infer<typeof paymentSchema>, OrderQuery>({
       queryFn: (id, { signal, getState }) => privateResult(async () => {
         const payment = await storefrontGet(`${orderPath(id)}/payment-status`, paymentSchema, signal);
         return { ...payment, checkoutUrl: null };

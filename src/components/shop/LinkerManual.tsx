@@ -21,7 +21,7 @@ function ExplodedView() {
         <title id="linker-exploded-title">Esploso in sezione di un e-linker rettangolare</title>
         <desc id="linker-exploded-description">
           La parte superiore della scocca è rappresentata tagliata. Al centro si vede il tag NFC tondo
-          con la bobina e il chip. Sotto si vede la sua sede nella scocca.
+          con la bobina e il chip NTAG215. Sotto si vede la sua sede nella scocca.
         </desc>
         <defs>
           <pattern id="linker-section-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -90,7 +90,7 @@ function ExplodedView() {
         <span>Esploso in sezione · Schema fuori scala</span>
         <ol>
           <li>Scocca in PLA</li>
-          <li>Tag NFC tondo con antenna e chip</li>
+          <li>Tag NFC tondo con antenna e chip NTAG215</li>
           <li>Sede del tag nella scocca</li>
         </ol>
       </figcaption>
@@ -104,10 +104,11 @@ export function LinkerManual() {
       <section id="inizia">
         <h2>Prodotto e configurazione</h2>
         <p>
-          e-linker è un portachiavi con scocca in PLA stampata in 3D, anello metallico e tag NFC passivo
-          integrato. Il tag è un dischetto che contiene un’antenna e un chip con memoria. Puoi salvare
-          un indirizzo web in un record NFC standard (NDEF). Il chip conserva l’indirizzo anche
-          quando allontani il telefono. Foto, video e altri contenuti restano nella pagina collegata.
+          e-linker è un portachiavi con scocca in PLA stampata in 3D, anello metallico
+          e tag NFC passivo <strong>NTAG215</strong> integrato. Il tag arriva senza un collegamento preimpostato.
+          Puoi scegliere il tuo indirizzo web e sostituirlo quando vuoi, finché il tag rimane scrivibile.
+          Il chip conserva l’indirizzo anche quando allontani il telefono. Foto, video e altri contenuti
+          restano nella pagina collegata.
         </p>
         <ExplodedView />
         <h3>Leggere il collegamento</h3>
@@ -140,6 +141,13 @@ export function LinkerManual() {
 
       <section id="nfc">
         <h2>Induzione e diagnostica NFC</h2>
+        <p>
+          Il chip NTAG215 è di tipo <strong>NFC Forum Type 2 Tag</strong> e comunica secondo ISO/IEC 14443 Type A.
+          Ha <strong>504 byte di memoria utente nominale</strong>. L’indirizzo è salvato come record URL NDEF
+          e il formato occupa parte dello spazio disponibile. Se un indirizzo molto lungo non entra,
+          usa un collegamento più breve verso la stessa pagina.
+          {" "}<a href="https://www.nxp.com/docs/en/data-sheet/NTAG213_215_216.pdf">Scheda tecnica NTAG215</a>
+        </p>
         <p>
           Il lettore del telefono genera un campo magnetico alternato a 13,56 MHz. A breve distanza,
           il campo induce una corrente nella bobina del tag. Il chip usa quell’energia per leggere o salvare

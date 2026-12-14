@@ -1,11 +1,9 @@
 import {
-  keyringAllowsLettering, keyringLogotypeWidthLimits, keyringSymbolFitsSurface, keyringSymbolRadius, keyringSymbolsOverlap, keyringSymbolWidth,
+  keyringAllowsLettering, keyringLogotypeWidthLimits, keyringReliefForFace, keyringSymbolFitsSurface, keyringSymbolRadius, keyringSymbolStrokeWidth, keyringSymbolsOverlap, keyringSymbolWidth,
   type KeyringFace, type KeyringPosition, type KeyringSymbol, type KeyringSymbolChoice,
 } from "@evolve/ecommerce-server/keyring-design";
-import { keyringLetteringLayout, keyringLogoLayout } from "./keyringGeometry";
+import { keyringFaceLettering, keyringLetteringLayout, keyringLogoLayout } from "./keyringGeometry";
 import type { KeyringSymbolDraft, ProductConfiguration } from "./products";
-
-export const keyringSymbolStroke = .036;
 
 export { keyringSymbolArtwork } from "@evolve/ecommerce-server/keyring-design";
 
@@ -32,7 +30,7 @@ function inscriptionOn(configuration: ProductConfiguration, face: KeyringFace) {
 
 function letteringMark(configuration: ProductConfiguration, face: KeyringFace, inscription: string, position?: KeyringPosition) {
   const back = face === "back";
-  const lettering = { ...configuration.keyring[face], ...position };
+  const lettering = { ...keyringFaceLettering(configuration, face), ...position };
   const { x, y, width, height, rotation } = keyringLetteringLayout(configuration.shape, lettering, inscription, !back && !!configuration.logo);
   return { x: back ? -x : x, y, width: rotation ? height : width, height: rotation ? width : height };
 }
@@ -70,7 +68,7 @@ function fitsAmongMarks(symbol: KeyringSymbol, marks: ReturnType<typeof surfaceM
 
 function placeSymbol(choice: KeyringSymbolDraft, { x, y }: KeyringPosition): KeyringSymbol {
   const { kind, mode, face, size, relief } = choice;
-  return { kind, mode, face, size, relief, x, y };
+  return { kind, mode, face, size, relief: keyringReliefForFace(face, relief), x, y };
 }
 
 function fitLogotype(configuration: ProductConfiguration, choice: KeyringSymbolDraft, marks: ReturnType<typeof surfaceMarks>,
@@ -197,6 +195,6 @@ export function symbolView(symbol: KeyringSymbol, face: KeyringFace, originX: nu
   const y = originY - symbol.y * factor / 100;
   const mirror = symbol.face === face ? 1 : -1;
   return { transform: `translate(${x} ${y}) scale(${scale * mirror} ${scale}) translate(-50 -50)`,
-    strokeWidth: keyringSymbolStroke * factor / scale };
+    strokeWidth: keyringSymbolStrokeWidth(symbol) * factor / scale };
 }
 

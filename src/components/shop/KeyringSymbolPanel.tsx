@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
-  keyringCutSymbolSize, keyringReliefNames, keyringReliefs, keyringSymbolKinds, keyringSymbolLimit, keyringSymbolModeNames,
+  keyringCutSymbolSize, keyringReliefForFace, keyringReliefNames, keyringReliefs, keyringSymbolKinds, keyringSymbolLimit, keyringSymbolModeNames,
   keyringSymbolModes, keyringSymbolNames, keyringSymbolSizeNames, keyringSymbolSizes, type KeyringFace,
   type KeyringRelief, type KeyringSymbolChoice, type KeyringSymbolKind, type KeyringSymbolMode, type KeyringSymbolSize,
 } from "@evolve/ecommerce-server/keyring-design";
@@ -48,7 +48,9 @@ export function KeyringSymbolPanel({ face, symbols, selection, canUseLogotype, h
 
   function update(patch: Partial<KeyringSymbolChoice>) {
     if (!active) return;
-    onChange(symbols.map((symbol, index) => index === active.index ? { ...symbol, ...patch } : symbol));
+    const symbol = { ...active.symbol, ...patch };
+    symbol.relief = keyringReliefForFace(symbol.face, symbol.relief);
+    onChange(symbols.map((previous, index) => index === active.index ? symbol : previous));
   }
 
   function changeMode(mode: KeyringSymbolMode) {
@@ -95,8 +97,10 @@ export function KeyringSymbolPanel({ face, symbols, selection, canUseLogotype, h
             {!canUseLogotype && <p className={styles.keyringSymbolHint}>
               {hasLettering ? "Cancella la scritta per usare Logotipo." : "Libera spazio al centro per usare Logotipo."}
             </p>}
-            <label>Rilievo<select value={active.symbol.relief} onChange={event => update({ relief: event.target.value as KeyringRelief })}>
-              {keyringReliefs.map(relief => <option key={relief} value={relief}>{keyringReliefNames[relief]}</option>)}
+            <label>Rilievo<select value={keyringReliefForFace(face, active.symbol.relief)} disabled={face === "back"}
+              onChange={event => update({ relief: event.target.value as KeyringRelief })}>
+              {face === "back" ? <option value="flat">Al piatto</option>
+                : keyringReliefs.map(relief => <option key={relief} value={relief}>{keyringReliefNames[relief]}</option>)}
             </select></label>
           </>}
       </div>

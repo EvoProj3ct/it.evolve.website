@@ -63,6 +63,6 @@ export function CartProductArtwork({ product, personalization, slug }: {
 export function ResourceFeedback({ error, busy = false, reload, next = "/account" }: { error: unknown; busy?: boolean; reload?: () => void; next?: string }) {
   if (busy) return <GhostLoading />;
   if (!error) return null;
-  const login = error instanceof StorefrontError && error.status === 401;
+  const login = error instanceof StorefrontError && error.status === 401 && error.code !== "GUEST_SESSION_REQUIRED";
   return <div className={live.feedback} role="alert"><h2>{login ? "Entra nel tuo spazio." : "Un momento, riproviamo."}</h2><p>{errorText(error)}</p>{login ? <div><Link href={loginHref(next)} className={live.primary} prefetch={false}>Accedi <ArrowUpRight size={17} /></Link><Link href="/account/register" prefetch={false}>Crea il tuo account</Link></div> : reload && <button type="button" className={live.secondary} onClick={reload}>Aggiorna</button>}</div>;
 }

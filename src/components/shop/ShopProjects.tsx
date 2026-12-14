@@ -57,10 +57,10 @@ function configuredKeyring(value: PersonalizationSummary | undefined): ProductCo
   };
 }
 
-export function ProjectPreview({ project, orderLine, lineNumber, label = "Visualizza progetto" }: {
+export function ProjectPreview({ project, orderLine, lineNumber, guest = false, label = "Visualizza progetto" }: {
   project: Pick<ProjectFiles, "id" | "title" | "hasStl" | "configuration" | "proposalPreview"> & { hasLogo?: boolean };
   orderLine?: { orderId: string; lineId: string };
-  lineNumber?: number; label?: string;
+  lineNumber?: number; label?: string; guest?: boolean;
 }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
@@ -89,7 +89,7 @@ export function ProjectPreview({ project, orderLine, lineNumber, label = "Visual
           <RotateCcw size={16} aria-hidden="true" />
         </button>
       </div> : showProposal && project.hasStl && !failed ? <figure>
-        <Image unoptimized src={`/api/ecommerce/v1/projects/${project.id}/file?asset=preview`} width={720} height={265}
+        <Image unoptimized src={`/api/ecommerce/v1${guest ? "/guest" : ""}/projects/${project.id}/file?asset=preview`} width={720} height={265}
           alt={`Anteprima di ${project.title}`} onError={() => setFailed(true)} />
       </figure> : <p role="status">Anteprima non disponibile.</p>)}
     </div>
@@ -178,7 +178,7 @@ function SavedIdeas({ refresh }: { refresh: number }) {
   </section>;
 }
 
-function ProjectReview({ project, onChanged }: { project: KeyringProject; onChanged: (next: KeyringProject) => void }) {
+export function ProjectReview({ project, onChanged, guest = false }: { project: KeyringProject; onChanged: (next: KeyringProject) => void; guest?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -188,7 +188,7 @@ function ProjectReview({ project, onChanged }: { project: KeyringProject; onChan
     setBusy(true);
     setError("");
     try {
-      const next = await storefrontMutate(`/projects/${project.id}`, "POST", {
+      const next = await storefrontMutate(`${guest ? "/guest" : ""}/projects/${project.id}`, "POST", {
         action, revision: project.revision, ...(note !== undefined && { note }),
       }, projectSchema);
       onChanged(next);

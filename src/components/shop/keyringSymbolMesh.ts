@@ -1,7 +1,6 @@
 import { Path, Shape, ShapeUtils, Vector2 } from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { keyringSymbolWidth, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
-import { keyringSymbolArtwork, keyringSymbolStroke } from "./keyringSymbols";
+import { keyringSymbolArtwork, keyringSymbolStrokeWidth, keyringSymbolWidth, type KeyringPosition, type KeyringSymbol } from "@evolve/ecommerce-server/keyring-design";
 
 const contoursByPath = new Map<string, Vector2[][][]>();
 
@@ -45,7 +44,7 @@ export function keyringSymbolContains(symbol: KeyringSymbol, point: KeyringPosit
   return inside;
 }
 
-export function keyringSymbolShapes(symbol: KeyringSymbol): Shape[] {
+export function keyringSymbolShapes(symbol: KeyringSymbol, innerDetails = false): Shape[] {
   const { outline, details } = keyringSymbolArtwork[symbol.kind];
   const scale = keyringSymbolWidth(symbol) / 100;
   const pointsFor = (points: Vector2[]) => points.map(point => new Vector2((point.x - 50) * scale, (50 - point.y) * scale));
@@ -59,12 +58,14 @@ export function keyringSymbolShapes(symbol: KeyringSymbol): Shape[] {
     });
     return shape;
   };
+  if (innerDetails) return details ? symbolContours(details).map(toShape) : [];
   if (symbol.mode === "cut") return symbolContours(outline).map(toShape);
   if (symbol.mode === "fill") return symbolContours(`${outline} ${details ?? ""}`).map(toShape);
   const [profile] = symbolContours(outline).map(toShape);
   const outlinePoints = profile.getPoints();
-  const inner = offsetContour(outlinePoints.slice(0, -1), keyringSymbolStroke / 2);
-  const stroke = new Shape(offsetContour(outlinePoints.slice(0, -1), -keyringSymbolStroke / 2));
+  const halfStroke = keyringSymbolStrokeWidth(symbol) / 2;
+  const inner = offsetContour(outlinePoints.slice(0, -1), halfStroke);
+  const stroke = new Shape(offsetContour(outlinePoints.slice(0, -1), -halfStroke));
   stroke.closePath();
   const innerPath = new Path(inner);
   innerPath.closePath();

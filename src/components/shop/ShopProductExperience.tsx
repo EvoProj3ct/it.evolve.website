@@ -7,7 +7,7 @@ import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState, type 
 import { ArrowUp, ArrowUpRight, BookOpen, Check, CircleDot, Download, Eraser, Gift, MoveHorizontal, Palette, Pause, Play, Plus, RotateCcw, Shapes, Smartphone, Sparkles, TreePine, Type, Upload, Volume2, VolumeX, X } from "lucide-react";
 import {
   cleanKeyringLettering, defaultKeyringLettering, keyringAllowsLettering, keyringDesignLabels, keyringFontNames, keyringFonts,
-  keyringHoleName, keyringHoleOptions, keyringRaisedFontName, keyringReliefNames, keyringReliefs, keyringSizesForRelief,
+  keyringHoleName, keyringHoleOptions, keyringRaisedFontName, keyringReliefForFace, keyringReliefNames, keyringReliefs, keyringSizesForRelief,
   keyringTextLimit, keyringTextOrientationNames, keyringTextOrientations, keyringTextSizeNames,
   type KeyringFace, type KeyringFont, type KeyringLettering, type KeyringRelief, type KeyringTextOrientation, type KeyringTextSize,
 } from "@evolve/ecommerce-server/keyring-design";
@@ -83,7 +83,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
   const placedSymbols = symbolLayout.filter(symbol => symbol !== null);
   const unplacedSymbols = symbolLayout.length !== placedSymbols.length;
   const activeLettering = configuration.keyring[face];
-  const activeRelief = activeLettering.relief ?? defaultKeyringLettering.relief;
+  const activeRelief = keyringReliefForFace(face, activeLettering.relief);
   const availableSizes = keyringSizesForRelief(activeRelief);
   const frontText = keyringAllowsLettering(configuration.shape, "front") ? configuration.text : "";
   const activeText = face === "front" ? frontText : configuration.keyring.back.text;
@@ -103,7 +103,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     : `${toolPanel === "symbol" ? "Simboli" : "Scritta"} ${faceLabel}`;
   const textLimit = (side: KeyringFace) => {
     const lettering = configuration.keyring[side];
-    return keyringTextLimit(configuration.shape, lettering.orientation, lettering.size, lettering.relief);
+    return keyringTextLimit(configuration.shape, lettering.orientation, lettering.size, keyringReliefForFace(side, lettering.relief));
   };
   const invalidFaces = (["front", "back"] as const).filter(side =>
     (side === "front" ? frontText : configuration.keyring.back.text).trim().length > textLimit(side));
@@ -111,6 +111,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
     ...current, keyring: { ...current.keyring, [side]: { ...current.keyring[side], ...patch } },
   }) : current);
   const changeRelief = (relief: KeyringRelief) => {
+    if (face === "back") return;
     const sizes = keyringSizesForRelief(relief);
     changeLettering(face, {
       relief,
@@ -469,8 +470,9 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                   </div>
                   {hasLogotype && <p className={styles.keyringSymbolHint}>Se aggiungi una scritta, il logotipo torna alla misura Grande.</p>}
                   <div className={styles.keyringLetterOptions}>
-                    <label>Rilievo<select value={activeRelief} onChange={event => changeRelief(event.target.value as KeyringRelief)}>
-                      {keyringReliefs.map(value => <option key={value} value={value}>{keyringReliefNames[value]}</option>)}
+                    <label>Rilievo<select value={activeRelief} disabled={face === "back"} onChange={event => changeRelief(event.target.value as KeyringRelief)}>
+                      {face === "back" ? <option value="flat">Al piatto</option>
+                        : keyringReliefs.map(value => <option key={value} value={value}>{keyringReliefNames[value]}</option>)}
                     </select></label>
                     <label>Carattere<select value={activeLettering.font ?? defaultKeyringLettering.font} disabled={activeRelief === "raised"}
                       onChange={event => changeLettering(face, { font: event.target.value as KeyringFont })}>
@@ -566,7 +568,7 @@ export function ShopProductExperience({ product }: { product: Exclude<ProductId,
                     ...(placedSymbols.length > 0 && { symbols: placedSymbols }),
                     front: frontText.trim() ? configuration.keyring.front : undefined,
                     back: configuration.keyring.back.text.trim()
-                      ? { ...configuration.keyring.back, text: configuration.keyring.back.text.trim() } : undefined },
+                      ? { ...configuration.keyring.back, relief: "flat", text: configuration.keyring.back.text.trim() } : undefined },
                 })} />}
             {isDisk && <button type="button" onClick={download} className={styles.downloadButton}><Download size={15} /> Salva la tua configurazione</button>}
             {!isDisk && <Link href="/contact" prefetch={false} className={styles.downloadButton}>Vuoi qualcosa che non trovi qui? Parliamone. <ArrowUpRight size={15} /></Link>}

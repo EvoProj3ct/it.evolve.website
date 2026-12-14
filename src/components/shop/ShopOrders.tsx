@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, CheckCircle2, RefreshCw } from "lucide-react";
 import { isStripeCheckoutUrl, money, paymentSchema, statusLabels, type Order, type Payment } from "@/lib/ecommerce/contracts";
 import { errorText, hidesPreviousData, StorefrontError, storefrontMutate } from "@/lib/ecommerce/browser";
-import { cacheShopEntries, orderCacheAge, shopApi, useShopQueryView, useShopStore } from "@/lib/ecommerce/shop-store";
+import { cacheShopEntries, orderCacheAge, orderPath, type OrderQuery, shopApi, useShopQueryView, useShopStore } from "@/lib/ecommerce/shop-store";
 import { ResourceFeedback, ShopPageHeader } from "./ShopPreviewShared";
 import { BundleContents, PersonalizationText } from "./ShopPersonalization";
 import { OrderAddresses } from "./ShopAddress";
 import { ShopTracking } from "./ShopTracking";
 import { ShopOrderCards } from "./ShopOrderCards";
 import { OrderProgress } from "./OrderProgress";
-import { ProjectColors, ProjectPreview } from "./ShopProjects";
+import { ProjectColors, ProjectPreview, ProjectReview } from "./ShopProjects";
 import { PaymentReturnFeedback } from "./PaymentReturnFeedback";
 import { forgetStripeCheckout, rememberStripeCheckout, type ShopPaymentReturn } from "./stripeCheckoutReturn";
 import { usePaymentReturn } from "./usePaymentReturn";
@@ -59,11 +59,12 @@ export function ShopOrdersList() {
   </section>;
 }
 
-function OrderPayment({ order, resource, confirmation, paymentReturn }: {
+function OrderPayment({ order, resource, confirmation, paymentReturn, query }: {
   order: Order;
   resource: ReturnType<typeof useShopQueryView<Payment>>;
   confirmation: ReturnType<typeof usePaymentReturn>;
   paymentReturn: ShopPaymentReturn;
+  query: OrderQuery;
 }) {
   const store = useShopStore();
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -90,13 +91,13 @@ function OrderPayment({ order, resource, confirmation, paymentReturn }: {
     setRequestedPayment(true);
     if (!intent.current) intent.current = { revision: payment.orderRevision, key: crypto.randomUUID() };
     try {
-      const result = await storefrontMutate(`/orders/${order.id}/payment-session`, "POST", { expectedRevision: intent.current.revision, idempotencyKey: intent.current.key }, paymentSchema);
+      const result = await storefrontMutate(`${orderPath(query)}/payment-session`, "POST", { expectedRevision: intent.current.revision, idempotencyKey: intent.current.key }, paymentSchema);
       intent.current = null;
       if (result.checkoutUrl && isStripeCheckoutUrl(result.checkoutUrl)) {
         rememberStripeCheckout(order.id);
         window.location.assign(result.checkoutUrl);
       } else {
-        await cacheShopEntries(store, [{ endpointName: "paymentStatus", arg: order.id, value: { ...result, checkoutUrl: null } }]);
+        await cacheShopEntries(store, [{ endpointName: "paymentStatus", arg: query, value: { ...result, checkoutUrl: null } }]);
         if (order.paymentStatus !== result.paymentStatus) store.dispatch(shopApi.util.invalidateTags(["Orders"]));
         if (result.paymentStatus === "paid") forgetStripeCheckout(order.id);
       }
@@ -119,7 +120,7 @@ function OrderPayment({ order, resource, confirmation, paymentReturn }: {
         onClick={refresh} aria-label="Aggiorna lo stato del pagamento"><RefreshCw size={17} /></button>
     </div>
     <ResourceFeedback busy={resource.busy && !awaitingConfirmation} error={checkingConfirmation ? null : resource.error ?? (needsConfirmation && hidesPreviousData(confirmation.failure) ? confirmation.failure : null)}
-      reload={refresh} next={`/account/ordini/${order.id}`} />
+      reload={refresh} next={typeof query === "string" ? `/account/ordini/${order.id}` : "/checkout"} />
     {paid && <p className={styles.paymentSuccess} role="status"><CheckCircle2 size={22} aria-hidden="true" /> Pagamento effettuato con successo</p>}
     {!paid && <p className={styles.paymentState} role="status">{checkingConfirmation ? "Verifica del pagamento in corso…" : awaitingConfirmation ? "In attesa della conferma" : statusLabels[order.paymentStatus]}</p>}
     <div className={styles.paymentTotal}>
@@ -143,19 +144,20 @@ function OrderPayment({ order, resource, confirmation, paymentReturn }: {
   </section>;
 }
 
-export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentReturn: ShopPaymentReturn }) {
+export function ShopOrderDetail({ id, paymentReturn, guest = false }: { id: string; paymentReturn: ShopPaymentReturn; guest?: boolean }) {
   const store = useShopStore();
-  const confirmation = usePaymentReturn(id, paymentReturn);
-  const resource = useShopQueryView(shopApi.useOrderQuery(id, { refetchOnMountOrArgChange: true }));
+  const confirmation = usePaymentReturn(id, paymentReturn, guest);
+  const query = useMemo<OrderQuery>(() => guest ? { id, guest: true } : id, [id, guest]);
+  const resource = useShopQueryView(shopApi.useOrderQuery(query, { refetchOnMountOrArgChange: true }));
   const paymentEndpoint = shopApi.endpoints.paymentStatus;
-  paymentEndpoint.useQuerySubscription(id, {
+  paymentEndpoint.useQuerySubscription(query, {
     skip: !resource.data || !confirmation.initialized || confirmation.checking,
     refetchOnMountOrArgChange: orderCacheAge,
   });
-  const paymentState = paymentEndpoint.useQueryState(id);
+  const paymentState = paymentEndpoint.useQueryState(query);
   const reloadPayment = useCallback(() => {
-    void store.dispatch(paymentEndpoint.initiate(id, { subscribe: false, forceRefetch: true }));
-  }, [id, paymentEndpoint, store]);
+    void store.dispatch(paymentEndpoint.initiate(query, { subscribe: false, forceRefetch: true }));
+  }, [query, paymentEndpoint, store]);
   const payment = useShopQueryView({ ...paymentState, refetch: reloadPayment });
   const currentOrder = resource.data;
   const currentPayment = payment.data;
@@ -173,11 +175,11 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
       checking={confirmation.showOverlay && (!returnStatus || returnStatus === "awaiting" || returnStatus === "processing") && !hidesPreviousData(resource.error)}
       confirmed={confirmation.returned && returnStatus === "paid"}
     />
-    <ResourceFeedback busy={resource.busy && !confirmation.returned} error={resource.error} reload={resource.reload} next={`/account/ordini/${id}`} />
+    <ResourceFeedback busy={resource.busy && !confirmation.returned} error={resource.error} reload={resource.reload} next={guest ? "/checkout" : `/account/ordini/${id}`} />
     {order && <>
       <div className={common.panelHeading}>
         <div className={styles.orderDetailMeta}>
-          <Link href="/account/ordini" className={common.textLink}>Tutti gli ordini <ArrowRight size={14} /></Link>
+          {!guest && <Link href="/account/ordini" className={common.textLink}>Tutti gli ordini <ArrowRight size={14} /></Link>}
           <time dateTime={order.placedAt}>Ricevuto il {date(order.placedAt)}</time>
         </div>
         <button type="button" className={styles.secondary} disabled={resource.refreshing || confirmation.checking}
@@ -186,7 +188,7 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
         </button>
       </div>
       {progressOrder && <OrderProgress order={progressOrder} />}
-      {(order.designStatus || !!order.projects?.length) && <div className={styles.orderProjectLinks}>
+      {!guest && (order.designStatus || !!order.projects?.length) && <div className={styles.orderProjectLinks}>
         <Link href="/account/progetti" className={common.textLink}>I tuoi progetti <ArrowRight size={14} /></Link>
       </div>}
       <div className={styles.detailGrid}>
@@ -199,6 +201,7 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
             const colors = details && "shape" in details && baseColor
               ? { baseColor, detailColor: details.secondaryColor } : null;
             const project = order.projects?.find(entry => entry.lineId === line.lineId);
+            const proposal = guest ? order.reviews?.find(entry => entry.lineId === line.lineId) : undefined;
             return <div key={line.lineId}>
               <div className={styles.orderLineInfo}>
                 <span>{line.title}<small>{line.quantity} × {money(line.price.unitMinor)} · {line.price.taxMode === "inclusive" ? "IVA inclusa" : "IVA esclusa"}</small>
@@ -206,7 +209,8 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
                   {personalization && <PersonalizationText value={personalization} showColors={!colors} showBundle={!line.components} />}
                 </span>
                 {colors && <ProjectColors {...colors} />}
-                {project && <ProjectPreview project={{ ...project, configuration: project.configuration ?? personalization }} />}
+                {project && <ProjectPreview project={{ ...project, configuration: project.configuration ?? personalization }} guest={guest} />}
+                {proposal && <ProjectReview key={proposal.revision} project={proposal} onChanged={resource.reload} guest />}
               </div>
               <strong>{money(line.totals.grossMinor)}</strong>
             </div>;
@@ -215,9 +219,9 @@ export function ShopOrderDetail({ id, paymentReturn }: { id: string; paymentRetu
           <OrderAddresses billing={order.billing} shipping={order.shipping} />
           {order.fulfillmentSelections.map(selection => <p className={styles.notice} key={selection.optionPublicId}><strong>{selection.label}</strong><br />{selection.details}</p>)}
         </section>
-        <OrderPayment key={order.id} order={order} resource={payment} confirmation={confirmation} paymentReturn={paymentReturn} />
+        <OrderPayment key={order.id} order={order} resource={payment} confirmation={confirmation} paymentReturn={paymentReturn} query={query} />
       </div>
-      {!confirmation.showOverlay && <ShopTracking orderId={order.id} />}
+      {!guest && !confirmation.showOverlay && <ShopTracking orderId={order.id} />}
     </>}
   </main>;
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, ArrowUpRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { errorText, loginHref } from "@/lib/ecommerce/browser";
+import { errorText } from "@/lib/ecommerce/browser";
 import { money } from "@/lib/ecommerce/contracts";
 import { removeGuestLine, setGuestQuantity, useGuestCart } from "@/lib/ecommerce/guest-cart";
 import { PersonalizationText } from "./ShopPersonalization";
@@ -71,10 +71,7 @@ export function ShopGuestCart({ importError, retry }: { importError?: unknown; r
         {pendingImport ? <>
           {importError != null && <p className={live.lineWarning} role="alert">{errorText(importError)}</p>}
           <button type="button" className={live.primary} onClick={retry}>Riprova il trasferimento <ArrowRight size={17} /></button>
-        </> : <>
-          <Link href={loginHref("/carrello")} className={live.primary}>Accedi per procedere <ArrowRight size={17} /></Link>
-          <p className={styles.summaryNote}>Puoi anche creare un account. Torna in questa scheda per ritrovare le tue scelte.</p>
-        </>}
+        </> : <Link href="/checkout" className={live.primary} prefetch={false}>Procedi al checkout <ArrowRight size={17} /></Link>}
       </div>
     </aside>
   </div>;

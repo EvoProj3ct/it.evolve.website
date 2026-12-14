@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { forgetStripeCheckout, hasStripeCheckout, type ShopPaymentReturn } from "./stripeCheckoutReturn";
 import { hidesPreviousData, StorefrontError, storefrontMutate, storefrontSessionGeneration, subscribeSession } from "@/lib/ecommerce/browser";
 import { paymentSchema, type Payment } from "@/lib/ecommerce/contracts";
-import { cachedShopData, cacheShopEntries, shopApi, shopQueryError, useShopStore } from "@/lib/ecommerce/shop-store";
+import { cachedShopData, orderPath, type OrderQuery, cacheShopEntries, shopApi, shopQueryError, useShopStore } from "@/lib/ecommerce/shop-store";
 
 const checks = [
   { delay: 0, verify: true },
@@ -25,7 +25,7 @@ function paymentConfirmationPending(payment?: Payment) {
   return !payment || payment.paymentStatus === "awaiting" || payment.paymentStatus === "processing";
 }
 
-export function usePaymentReturn(orderId: string, hint: ShopPaymentReturn) {
+export function usePaymentReturn(orderId: string, hint: ShopPaymentReturn, guest = false) {
   const store = useShopStore();
   const [initialized, setInitialized] = useState(false);
   const [remembered, setRemembered] = useState(false);
@@ -70,7 +70,8 @@ export function usePaymentReturn(orderId: string, hint: ShopPaymentReturn) {
     const generation = storefrontSessionGeneration();
     const active = () => !cancelled && generation === storefrontSessionGeneration();
     const endpoint = shopApi.endpoints.paymentStatus;
-    const currentPayment = () => cachedShopData(endpoint.select(orderId)(store.getState()));
+    const query: OrderQuery = guest ? { id: orderId, guest: true } : orderId;
+    const currentPayment = () => cachedShopData(endpoint.select(query)(store.getState()));
     const stopSession = subscribeSession(() => {
       cancelled = true;
       window.clearTimeout(timer);
@@ -105,12 +106,12 @@ export function usePaymentReturn(orderId: string, hint: ShopPaymentReturn) {
         }
         if (step.verify) {
           try {
-            const payment = await storefrontMutate(`/orders/${orderId}/payment-status`, "POST", {}, paymentSchema);
+            const payment = await storefrontMutate(`${orderPath(query)}/payment-status`, "POST", {}, paymentSchema);
             if (!active()) return;
             lastVerificationError = null;
             const current = currentPayment();
             if (!current || current.orderRevision <= payment.orderRevision) {
-              await cacheShopEntries(store, [{ endpointName: "paymentStatus", arg: orderId, value: payment }]);
+              await cacheShopEntries(store, [{ endpointName: "paymentStatus", arg: query, value: payment }]);
             }
           } catch (error) {
             if (!active()) return;
@@ -125,7 +126,7 @@ export function usePaymentReturn(orderId: string, hint: ShopPaymentReturn) {
             }
           }
         } else {
-          const result = await store.dispatch(endpoint.initiate(orderId, { subscribe: false, forceRefetch: true }));
+          const result = await store.dispatch(endpoint.initiate(query, { subscribe: false, forceRefetch: true }));
           if (!active()) return;
           if (result.error) {
             const error = shopQueryError(result.error);
@@ -151,7 +152,7 @@ export function usePaymentReturn(orderId: string, hint: ShopPaymentReturn) {
 
     schedule(0);
     return () => { cancelled = true; window.clearTimeout(timer); stopSession(); };
-  }, [orderId, returned, retry, store]);
+  }, [orderId, returned, retry, store, guest]);
 
   return {
     initialized,

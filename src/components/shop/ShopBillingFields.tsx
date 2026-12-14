@@ -42,8 +42,9 @@ export function AddressFields({ prefix, name, value, countries, country, onCount
   </div>;
 }
 
-export function BillingFields({ account, billing, countries, country, onCountry, requireTaxCode, requireVat }: {
-  account: Account;
+export function BillingFields({ account, guest = false, billing, countries, country, onCountry, requireTaxCode, requireVat }: {
+  account: Pick<Account, "kind" | "name" | "email">;
+  guest?: boolean;
   billing?: BillingProfile | null;
   countries?: readonly string[];
   country: string;
@@ -53,7 +54,7 @@ export function BillingFields({ account, billing, countries, country, onCountry,
 }) {
   const company = account.kind === "company";
   return <>
-    <p className={styles.help}>{account.email} · Account {company ? "azienda" : "privato"}</p>
+    {!guest && <p className={styles.help}>{account.email} · Account {company ? "azienda" : "privato"}</p>}
     <div className={styles.fieldGrid}>
       <label className={styles.wideField}>{company ? "Ragione sociale" : "Nome e cognome"}
         <input name="billingName" defaultValue={billing?.name ?? account.name} required maxLength={200} autoComplete={company ? "organization" : "billing name"} />

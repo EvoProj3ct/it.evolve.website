@@ -1,6 +1,5 @@
 import "server-only";
 import { storefrontAuth } from "./storefront-auth";
-import { storefrontLegal } from "./storefront-legal";
 import { trackingClient } from "./storefront-tracking";
 import { commerceBoundary, CommerceServiceError, commerceJson, parseInput, query } from "./ecommerce-http";
 import { publicIdSchema } from "@/lib/ecommerce/contracts";
@@ -8,7 +7,6 @@ import { publicIdSchema } from "@/lib/ecommerce/contracts";
 export function handleStorefrontAuth(request: Request, action: string) {
   return commerceBoundary(async () => {
     query(request);
-    if (request.method === "POST" && action === "register" && !storefrontLegal().registrationReady) throw new CommerceServiceError(503, "REGISTRATION_NOT_READY", "La registrazione non è ancora disponibile. Riprova più tardi.");
     return storefrontAuth.handleAuth(request, action);
   });
 }

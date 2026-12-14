@@ -1,7 +1,8 @@
 import type { PublicCatalogProduct } from "@evolve/ecommerce-server/catalog";
-import { cartSchema, type Cart, type PersonalizationInput, type SaveCart } from "./contracts";
-import { StorefrontError, storefrontMutate } from "./browser";
-import { addGuestLine, readGuestCart, removeGuestLine } from "./guest-cart";
+import { z } from "zod";
+import { cartSchema, checkoutOptionsSchema, type Cart, type PersonalizationInput, type SaveCart } from "./contracts";
+import { StorefrontError, storefrontGet, storefrontMutate } from "./browser";
+import { addGuestLine, readGuestCart, removeGuestLine, type GuestCartLine } from "./guest-cart";
 import { cacheShopEntries, shopApi, shopReads, type ShopStore } from "./shop-store";
 
 const cartEvent = "evolve:storefront-cart";
@@ -64,7 +65,15 @@ export async function addCatalogProduct(
   } catch (error) {
     if (sourceProjectId || !(error instanceof StorefrontError) || error.code !== "LOGIN_REQUIRED") throw error;
     signal?.throwIfAborted();
-    addGuestLine({ ...line, title: product.name, slug: product.slug, unitGrossCents: product.price.unitGrossCents });
+    addGuestLine({
+      productPublicId: product.id,
+      listingRevision: product.revision,
+      quantity,
+      personalization,
+      title: product.name,
+      slug: product.slug,
+      unitGrossCents: product.price.unitGrossCents,
+    });
     return;
   }
   signal?.throwIfAborted();
@@ -126,4 +135,19 @@ export async function importGuestCart(cart: Cart, signal: AbortSignal) {
   } finally {
     if (imported) cartChanged(signal.aborted ? undefined : current);
   }
+}
+
+export async function prepareGuestCheckout(lines: readonly GuestCartLine[], signal: AbortSignal) {
+  await storefrontMutate("/guest/session", "POST", {}, z.object({}).strict());
+  const [cart, policy] = await Promise.all([
+    storefrontGet("/guest/cart", cartSchema, signal),
+    storefrontGet("/guest/checkout-options", checkoutOptionsSchema, signal),
+  ]);
+  const items = lines.map(({ productPublicId, listingRevision, quantity, personalization }) =>
+    ({ productPublicId, listingRevision, quantity, personalization }));
+  signal.throwIfAborted();
+  if (!items.length && !cart.items.length) return { cart, policy };
+  const updated = await storefrontMutate("/guest/cart/items", "PUT",
+    { cartPublicId: cart.id, expectedRevision: cart.revision, items }, cartSchema);
+  return { cart: updated, policy };
 }

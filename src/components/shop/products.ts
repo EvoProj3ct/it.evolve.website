@@ -142,7 +142,7 @@ export const PRODUCTS = {
       { scene: "guide", title: "Tieni la guida a portata.", description: "Apri le istruzioni di un prodotto, un video di montaggio o la pagina di assistenza." },
     ],
     faq: [
-      { question: "Che cosa contiene e-linker?", answer: "Un tag NFC all’interno del portachiavi stampato in 3D. Avvicinandolo a uno smartphone compatibile puoi aprire il collegamento scelto: la tua attività, un prodotto oppure un contenuto personale." },
+      { question: "Che cosa contiene e-linker?", answer: "Un tag NFC NTAG215 riscrivibile all’interno del portachiavi stampato in 3D. Avvicinandolo a uno smartphone compatibile puoi aprire il collegamento alla tua attività, a un prodotto o a un contenuto personale." },
       { question: "Come posso usarlo per la mia attività?", answer: "Puoi collegarlo al sito, ai social, al menu, al catalogo o alla pagina di un prodotto. All’esterno ci sono il tuo logo e i tuoi colori; all’interno, un accesso diretto a ciò che vuoi far scoprire." },
       { question: "Posso regalarlo con un ricordo personale?", answer: "Sì: il collegamento può portare a un album, a un video o a una dedica online. I contenuti rimangono nella pagina collegata; il tag custodisce il collegamento, non i file. Per i ricordi privati scegli una destinazione con le impostazioni di accesso adatte." },
       {

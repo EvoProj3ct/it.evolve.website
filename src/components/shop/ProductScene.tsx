@@ -9,7 +9,7 @@ import { createKeyring, createTurntable, disposeModel, type ProductModel, type R
 import type { ProductConfiguration, ProductId } from "./products";
 import { ProductIllustration } from "./ProductIllustration";
 import { KeyringChainPhysics } from "./KeyringChainPhysics";
-import { keyringHoleRadius, keyringHoles, keyringLetteringLayout, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
+import { keyringFaceLettering, keyringHoleRadius, keyringHoles, keyringLetteringLayout, keyringTypeface, type KeyringTypeface } from "./keyringGeometry";
 import { keyringLetteringContains, keyringSymbolVisibleOn, layoutKeyringSymbols, moveKeyringLettering, moveKeyringSymbol } from "./keyringSymbols";
 import { keyringSymbolContains } from "./keyringSymbolMesh";
 import styles from "./Shop.module.css";
@@ -153,7 +153,7 @@ export default function ProductScene({ product, configuration, presentation = fa
         if (product === "e-linker") {
           const needed = new Set<KeyringTypeface>();
           if (config.text.trim()) needed.add(keyringTypeface(config.keyring.front));
-          if (config.keyring.back.text.trim()) needed.add(keyringTypeface(config.keyring.back));
+          if (config.keyring.back.text.trim()) needed.add(keyringTypeface(keyringFaceLettering(config, "back")));
           for (const typeface of needed) {
             if (requestedFonts.has(typeface)) continue;
             requestedFonts.add(typeface);
@@ -263,7 +263,7 @@ export default function ProductScene({ product, configuration, presentation = fa
       const lettering = keyring.letters[edit.face];
       if (!lettering) return;
       const inscription = back ? config.keyring.back.text : config.text;
-      const style = config.keyring[edit.face];
+      const style = keyringFaceLettering(config, edit.face);
       const layout = keyringLetteringLayout(config.shape, style, inscription.trim(), !back && !!config.logo);
       const percent = (value: number, travel: number, previous: number) => travel > 1e-6
         ? Math.round(THREE.MathUtils.clamp(value / travel, -1, 1) * 100) : previous;
@@ -292,7 +292,8 @@ export default function ProductScene({ product, configuration, presentation = fa
         if (lettering) {
           const back = face === "back";
           const config = lastConfiguration;
-          const layout = keyringLetteringLayout(config.shape, config.keyring[face], (back ? config.keyring.back.text : config.text).trim(), !back && !!config.logo);
+          const layout = keyringLetteringLayout(config.shape, keyringFaceLettering(config, face),
+            (back ? config.keyring.back.text : config.text).trim(), !back && !!config.logo);
           lettering.position.x = back ? -layout.x : layout.x;
           lettering.position.y = layout.y;
           model.keyring.updateRecess[face]?.();

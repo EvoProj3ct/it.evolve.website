@@ -34,6 +34,7 @@ export function createStorefrontAuth(options: {
     options?: { rateLimit?: "read" | "customer-link" },
   ): Promise<StorefrontPrincipal>;
   assertMutation(request: Request): void;
+  prepareGuestCommerce(request: Request, start?: boolean): Promise<{ token: string; cookie?: string }>;
   prepareCommerceRequest(
     request: Request,
     path: string,

@@ -131,7 +131,7 @@ export function LinkerNfcWriter() {
             </div>
           </div>
         </div>}
-        {available === true && <p className={styles.hint}>La scrittura sostituisce il link già presente sul tag.</p>}
+        {available === true && <p className={styles.hint}>Il nuovo link sostituisce quello già presente sul tag NFC NTAG215.</p>}
         <div id="linker-nfc-feedback" className={styles.feedback} role="status">
           {feedback && <p data-kind={feedback.kind}>
             {feedback.kind === "success" && <Check size={18} aria-hidden="true" />}

@@ -41,6 +41,9 @@ export const keyringTextSizeNames = Object.freeze({ small: "Piccola", medium: "M
 export const keyringTextOrientationNames = Object.freeze({ horizontal: "Orizzontale", vertical: "Verticale" });
 export const keyringReliefNames = Object.freeze({ flat: "Al piano", raised: "Altorilievo", recessed: "Bassorilievo" });
 export const keyringReliefs = Object.freeze(Object.keys(keyringReliefNames));
+export function keyringReliefForFace(face, relief = "flat") {
+  return face === "back" ? "flat" : relief;
+}
 export const keyringFontNames = Object.freeze({
   helvetica: "Helvetica", rounded: "Helvetica Rounded", condensed: "Helvetica Compressa", inter: "Inter", mono: "Geist Mono",
 });
@@ -187,7 +190,12 @@ export const keyringSymbolSizeNames = Object.freeze({ ...keyringTextSizeNames, l
 export const keyringCutSymbolSize = "medium";
 export const keyringLogotypeWidthLimits = Object.freeze({ min: 96, max: 420 });
 export const keyringSymbolWidths = Object.freeze({ small: .43, medium: .61, large: .81 });
-export const keyringSymbolBackingRatio = .55;
+export const keyringSymbolBackingRatio = .38;
+export function keyringSymbolStrokeWidth(symbol) {
+  // The stethoscope's narrow tubing and legacy small symbols need more clearance inside the outline.
+  if (symbol.relief === "flat" || symbol.size === "small") return .036;
+  return symbol.kind === "stethoscope" ? Math.min(.056, keyringSymbolWidth(symbol) * .06) : .056;
+}
 export const keyringSymbolHasBacking = ({ kind, mode, relief }) =>
   kind === "instagram" && mode === "fill" && relief === "raised";
 export const keyringSymbolWidth = (symbol) => symbol.size === "logotype"

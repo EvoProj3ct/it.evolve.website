@@ -80,12 +80,20 @@ const saveCartItemSchema = z.object({
   personalization: personalizationInputSchema.optional(),
   sourceProjectId: publicIdSchema.optional(),
 }).strict().refine(item => Number(!!item.personalizationId) + Number(!!item.personalization) + Number(!!item.sourceProjectId) <= 1);
-export const saveCartSchema = z.object({ cartPublicId: publicIdSchema.nullable(), expectedRevision: integer, items: z.array(saveCartItemSchema).max(98), guestImportId: publicIdSchema.optional() }).strict().refine(value => {
+const cartChangesSchema = z.object({
+  cartPublicId: publicIdSchema.nullable(), expectedRevision: integer, items: z.array(saveCartItemSchema).max(98),
+}).strict();
+export const guestCartChangesSchema = cartChangesSchema.refine(({ items }) =>
+  items.every(item => !item.sourceProjectId && !item.personalizationId) &&
+  new Set(items.filter(item => !item.personalization).map(item => item.productPublicId)).size ===
+    items.filter(item => !item.personalization).length,
+);
+export const saveCartSchema = cartChangesSchema.extend({ guestImportId: publicIdSchema.optional() }).refine(value => {
   if (value.guestImportId) return value.items.length === 1 && !value.items[0].personalizationId && !value.items[0].sourceProjectId;
   const existing = value.items.filter(item => !item.personalization && !item.sourceProjectId);
   return value.items.length - existing.length <= 1 && new Set(existing.map(cartLineKey)).size === existing.length;
 });
-export const checkoutOptionsSchema = z.object({ revision: integer, termsVersion: text(80).min(1), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(30), maxLines: integer.min(1).max(98), maxQuantity: integer.min(1).max(1000), maxGrossMinor: integer, quoteTtlSeconds: integer.min(1).max(1800), requireIndividualTaxCode: z.boolean(), requireCompanyVat: z.boolean(), options: z.array(z.object({ publicId: publicIdSchema, mode: modeSchema, label: text(200), details: text(500), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(30), price: priceSchema, totals: totalsSchema }).strict()).max(20) }).strict();
+export const checkoutOptionsSchema = z.object({ revision: integer, termsVersion: text(80).min(1), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(30), maxLines: integer.min(1).max(98), maxQuantity: integer.min(1).max(1000), maxGrossMinor: integer, quoteTtlSeconds: integer.min(1).max(1800), requireIndividualTaxCode: z.boolean(), requireCompanyVat: z.boolean(), options: z.array(z.object({ publicId: publicIdSchema, mode: modeSchema, label: text(200), details: text(500), countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(30), price: priceSchema, totals: totalsSchema, freeShippingFromMinor: integer.min(1).optional(), freeShippingIncludesPastPurchases: z.boolean().optional() }).strict()).max(20) }).strict();
 const selectionInput = z.object({ mode: modeSchema, optionPublicId: publicIdSchema }).strict();
 export const quoteInputSchema = z.object({ cartPublicId: publicIdSchema, cartRevision: integer, policyRevision: integer, termsVersion: text(80).min(1), idempotencyKey: publicIdSchema, billing: billingSchema, shipping: addressSchema.optional(), fulfillmentSelections: z.array(selectionInput).min(1).max(2), discountCode: discountCodeSchema.optional() }).strict().refine(value => new Set(value.fulfillmentSelections.map(item => item.mode)).size === value.fulfillmentSelections.length && !(value.fulfillmentSelections.some(item => item.mode === "shipping") && value.fulfillmentSelections.some(item => item.mode === "pickup"))).refine(value => value.fulfillmentSelections.some(item => item.mode === "shipping") === !!value.shipping);
 const orderLineSchema = z.object({ lineId: publicIdSchema, productPublicId: publicIdSchema, listingRevision: integer, title: text(200), code: text(100), kind: z.enum(["physical", "service", "delivery"]), quantity: integer.min(1).max(1000), components: bundleComponentsSchema.optional(), price: priceSchema, totals: totalsSchema, personalization: personalizationSummarySchema.optional() }).strict();
@@ -122,7 +130,7 @@ export const projectAssetSchema = z.enum(["preview", "logo"]);
 export type KeyringProject = z.infer<typeof projectSchema>;
 export type ProjectFiles = z.infer<typeof projectFilesSchema>;
 export const orderSummarySchema = z.object({ id: publicIdSchema, number: text(80), revision: integer, placedAt: date, operationalStatus: operationalStatusSchema, designStatus: z.enum(["designing", "awaiting_approval", "approved"]).optional(), paymentStatus: paymentStatusSchema, fulfillmentStatus: fulfillmentStatusSchema, deliveryPhase: z.enum(["ready_for_pickup", "shipped", "delivered"]).optional(), deliveryMode: z.enum(["shipping", "pickup", "service"]).optional(), totals: totalsSchema, payment: paymentSummary.optional() }).strict();
-export const orderSchema = orderSummarySchema.extend({ projects: z.array(projectFilesSchema).max(100).optional(), lines: z.array(orderLineSchema).min(1).max(100), discount: discountSchema.optional(), billing: billingSchema, shipping: addressSchema.optional(), fulfillmentSelections: z.array(selectionSchema).max(2), fulfillment: z.array(z.object({ lineId: publicIdSchema, state: z.enum(["unfulfilled", "preparing", "shipped", "delivered", "service_completed", "cancelled"]), fulfilledQuantity: integer.max(1000), shippedQuantity: integer.max(1000) }).strict()).max(100), termsVersion: text(80) }).strict();
+export const orderSchema = orderSummarySchema.extend({ projects: z.array(projectFilesSchema).max(100).optional(), reviews: z.array(projectSchema).max(98).optional(), lines: z.array(orderLineSchema).min(1).max(100), discount: discountSchema.optional(), billing: billingSchema, shipping: addressSchema.optional(), fulfillmentSelections: z.array(selectionSchema).max(2), fulfillment: z.array(z.object({ lineId: publicIdSchema, state: z.enum(["unfulfilled", "preparing", "shipped", "delivered", "service_completed", "cancelled"]), fulfilledQuantity: integer.max(1000), shippedQuantity: integer.max(1000) }).strict()).max(100), termsVersion: text(80) }).strict();
 export const orderGroupSchema = z.enum(["active", "received", "cancelled"]);
 const orderProductMarkSchema = z.enum(["e-disk", "e-disk-bundle", "e-disk-disc", "e-led", ...linkerOfferKinds]);
 const customerOrderListItemSchema = orderSummarySchema.extend({

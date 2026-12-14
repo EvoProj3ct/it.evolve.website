@@ -1,0 +1,36 @@
+.page {
+  padding-top: clamp(42px, 6vw, 105px);
+}
+
+.heading {
+  padding-bottom: clamp(24px, 4vw, 56px);
+  border-bottom: 1px solid var(--line);
+}
+
+.heading h1 {
+  max-width: 22ch;
+  margin: 0;
+  font-size: clamp(36px, 6vw, 88px);
+  font-weight: 400;
+  letter-spacing: -.06em;
+  line-height: 1.05;
+}
+
+.heading p {
+  margin: 18px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.content section > p,
+.content section li {
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.content section a {
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}

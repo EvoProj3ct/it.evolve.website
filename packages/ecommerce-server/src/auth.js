@@ -13,6 +13,9 @@ import {
   AUTH_TTL,
   cookie,
   cookieValue,
+  keyedHash,
+  opaque,
+  secretEqual,
   csrf,
   checkMutation,
   boundedBody,
@@ -34,6 +37,9 @@ import * as actions from "./auth/service.js";
 import { readBillingProfile, updateBillingProfile } from "./auth/billing-profile.js";
 import { signCommerceAssertion } from "./assertions.js";
 import { requireHttpsOrigin } from "./config.js";
+
+const GUEST_COOKIE = "__Host-storefront_guest";
+const GUEST_TTL = 180 * 86400;
 
 const POST_ACTIONS = new Set([
   "register",
@@ -81,6 +87,8 @@ async function jsonBody(request) {
       "kind",
       "termsVersion",
       "privacyVersion",
+      "acceptedTerms",
+      "acknowledgedPrivacy",
       "token",
       "newPassword",
       "currentPassword",
@@ -349,6 +357,26 @@ export function createStorefrontAuth({ mongoose, env = process.env }) {
     },
     assertMutation(request) {
       checkMutation(request, authConfig(env));
+    },
+    async prepareGuestCommerce(request, start = false) {
+      const config = authConfig(env);
+      const read = request.method === "GET";
+      if (read) readGuard(request, config);
+      else checkMutation(request, config);
+      const raw = cookie(request, GUEST_COOKIE);
+      const match = /^([A-Za-z0-9_-]{43})\.(\d{10})\.([a-f0-9]{64})$/.exec(raw || "");
+      const now = Math.floor(Date.now() / 1000);
+      const valid = match && Number(match[2]) > now &&
+        secretEqual(match[3], keyedHash(config, "guest-checkout", `${match[1]}.${match[2]}`));
+      if (!valid && !start)
+        authError(401, "GUEST_SESSION_REQUIRED", "Apri l’ordine dal browser in cui hai fatto l’acquisto.");
+      const store = await runtime();
+      await throttle(store, request, read ? "read" : "checkout", valid ? match[1] : "");
+      const token = valid ? match[1] : opaque();
+      if (!start) return { token };
+      const value = `${token}.${now + GUEST_TTL}`;
+      const signature = keyedHash(config, "guest-checkout", value);
+      return { token, cookie: cookieValue(GUEST_COOKIE, `${value}.${signature}`, GUEST_TTL) };
     },
     /** Server helper for the later website integration. No HTTP route is added by this method. */
     async prepareCommerceRequest(request, path, input = {}) {

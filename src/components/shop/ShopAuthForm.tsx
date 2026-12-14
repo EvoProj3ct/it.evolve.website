@@ -24,7 +24,7 @@ export const AUTH_ACTIONS = {
   "logout-all": { title: "Chiudiamo tutte le porte.", button: "Esci da tutte le sessioni" },
 } as const;
 export type AuthAction = keyof typeof AUTH_ACTIONS;
-type Legal = { termsVersion: string; privacyVersion: string; termsPath: string; privacyPath: string; registrationReady: boolean };
+type Legal = { termsVersion: string; privacyVersion: string; termsPath: string; privacyPath: string };
 const messageSchema = z.object({ message: z.string().max(2000) }).strict();
 const loginSchema = z.object({ account: accountSchema, csrfToken: z.string() }).strict();
 
@@ -48,7 +48,7 @@ export function ShopAuthForm({ action, legal, nextPath }: { action: AuthAction; 
   const [passwordMismatch, setPasswordMismatch] = useState(false);
   const confirmation = useRef<HTMLInputElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
-  const disabled = busy || action === "register" && !legal.registrationReady || tokenAction && !token;
+  const disabled = busy || tokenAction && !token;
   const clearPasswordMismatch = () => setPasswordMismatch(false);
   useLayoutEffect(() => {
     if (!tokenAction || capture.current) return;
@@ -69,7 +69,9 @@ export function ShopAuthForm({ action, legal, nextPath }: { action: AuthAction; 
     if (["change-password", "reset-password"].includes(action)) body.newPassword = data.get("newPassword");
     if (tokenAction) body.token = token;
     if (action === "register") {
-      if (data.get("accepted") !== "on") return;
+      const acceptedTerms = data.get("acceptedTerms") === "on";
+      const acknowledgedPrivacy = data.get("acknowledgedPrivacy") === "on";
+      if (!acceptedTerms || !acknowledgedPrivacy) return;
       if (data.get("passwordConfirmation") !== body.password) {
         setError("");
         setPasswordMismatch(true);
@@ -77,7 +79,10 @@ export function ShopAuthForm({ action, legal, nextPath }: { action: AuthAction; 
         return;
       }
       clearPasswordMismatch();
-      Object.assign(body, { name: data.get("name"), kind, termsVersion: legal.termsVersion, privacyVersion: legal.privacyVersion });
+      Object.assign(body, {
+        name: data.get("name"), kind, acceptedTerms, acknowledgedPrivacy,
+        termsVersion: legal.termsVersion, privacyVersion: legal.privacyVersion,
+      });
     }
     const newPassword = action === "register" ? body.password : body.newPassword;
     if (typeof newPassword === "string" && (Array.from(newPassword.normalize("NFC")).length < 15 || Array.from(newPassword.normalize("NFC")).length > 128)) { setError("Scegli una passphrase da 15 a 128 caratteri."); return; }
@@ -105,7 +110,6 @@ export function ShopAuthForm({ action, legal, nextPath }: { action: AuthAction; 
   return <main id="shop-content" className={styles.authPage}>
     <section className={styles.authPanel} aria-labelledby="auth-title"><Link className={styles.back} href="/shop/e-linker" prefetch={false}>Torna agli oggetti</Link><h1 id="auth-title">{info.title}</h1>
       <p ref={feedback} tabIndex={-1} className={error ? styles.error : styles.success} role={error ? "alert" : "status"}>{error || message}</p>
-      {action === "register" && !legal.registrationReady && <p className={styles.notice}>La registrazione non è ancora disponibile. Riprova più tardi.</p>}
       {tokenAction && captured && !token && !message ? <div className={styles.notice}>Apri il link ricevuto via email. Se è scaduto o hai ricaricato questa pagina, richiedine uno nuovo.<Link href={action === "verify-email" ? "/account/resend-verification" : action === "confirm-email" ? "/account/change-email" : "/account/forgot-password"} prefetch={false}>Richiedi un nuovo link <ArrowRight size={15} /></Link></div> : !message && <form method="post" className={styles.form} onSubmit={submit} aria-busy={busy}>
         {action === "register" && <><fieldset className={styles.kind}><legend>Il tuo account</legend>{[["individual", "Privato"], ["company", "Azienda"]].map(([value, label]) => <label key={value} data-selected={kind === value}><input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} />{label}</label>)}</fieldset><label htmlFor="auth-name">{kind === "company" ? "Ragione sociale" : "Nome e cognome"}<input id="auth-name" name="name" required autoComplete={kind === "company" ? "organization" : "name"} maxLength={200} /></label></>}
         {["login", "register", "forgot-password", "resend-verification", "change-email"].includes(action) && <label htmlFor="auth-email">{action === "change-email" ? "Nuovo indirizzo email" : "Email"}<input id="auth-email" type="email" name="email" required autoComplete={action === "change-email" ? "email" : "username"} maxLength={254} /></label>}
@@ -128,7 +132,16 @@ export function ShopAuthForm({ action, legal, nextPath }: { action: AuthAction; 
           </div>
           {passwordMismatch && <p id="password-confirmation-error" className={styles.error} role="alert">Le password non coincidono.</p>}
         </div>}
-        {action === "register" && <label className={styles.check}><input type="checkbox" name="accepted" required disabled={!legal.registrationReady} /><span>Ho letto e accetto le {legal.termsPath ? <Link href={legal.termsPath} prefetch={false} target="_blank" rel="noreferrer">condizioni dell’account</Link> : "condizioni dell’account"} e ho letto l’{legal.privacyPath ? <Link href={legal.privacyPath} prefetch={false} target="_blank" rel="noreferrer">informativa privacy</Link> : "informativa privacy"}.</span></label>}
+        {action === "register" && <>
+          <label className={styles.check}>
+            <input type="checkbox" name="acceptedTerms" required />
+            <span>Accetto le <Link href={legal.termsPath} prefetch={false} target="_blank" rel="noreferrer">condizioni dell’account</Link>.</span>
+          </label>
+          <label className={styles.check}>
+            <input type="checkbox" name="acknowledgedPrivacy" required />
+            <span>Dichiaro di aver letto l’<Link href={legal.privacyPath} prefetch={false} target="_blank" rel="noreferrer">informativa privacy dello shop</Link>.</span>
+          </label>
+        </>}
         {action === "login" && <Link className={styles.inlineLink} href="/account/forgot-password" prefetch={false}>Password dimenticata?</Link>}
         <button className={styles.primary} type="submit" disabled={disabled}>{busy ? "Attendi…" : info.button}<ArrowRight size={18} /></button>
       </form>}

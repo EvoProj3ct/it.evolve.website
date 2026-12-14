@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { keyringAllowsLettering, keyringFaceDecoration, keyringSymbolHasBacking, type KeyringFace } from "@evolve/ecommerce-server/keyring-design";
 import type { ProductConfiguration, ProductId } from "./products";
-import { keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetteringLayout, keyringLogoLayout, keyringOutline, keyringTypeface } from "./keyringGeometry";
+import { keyringFaceLettering, keyringHoleRadius, keyringHoles, keyringLetterSpacing, keyringLetteringLayout, keyringLogoLayout, keyringOutline, keyringTypeface } from "./keyringGeometry";
 import { keyringSymbolArtwork, layoutKeyringSymbols, symbolView } from "./keyringSymbols";
 import styles from "./Shop.module.css";
 
@@ -22,7 +22,7 @@ export function ProductIllustration({ product, configuration, showChain = true, 
   const allowsLettering = keyringAllowsLettering(configuration.shape, face);
   const logo = !back && allowsLettering ? configuration.logo : null;
   const inscription = allowsLettering ? (back ? configuration.keyring.back.text : configuration.text).trim() : "";
-  const style = configuration.keyring[face];
+  const style = keyringFaceLettering(configuration, face);
   const layout = keyringLetteringLayout(configuration.shape, style, inscription, !!logo);
   const logoLayout = keyringLogoLayout(configuration.shape, !!inscription);
   const letters = [...inscription];

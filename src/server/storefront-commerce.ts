@@ -1,7 +1,7 @@
 import "server-only";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { z } from "zod";
-import { cartCountSchema, cartSchema, checkoutOptionsSchema, orderGroupSchema, orderSchema, ordersSchema, paymentSchema, placeOrderSchema, placedOrderSchema, publicIdSchema, quoteInputSchema, quoteSchema, saveCartSchema, startPaymentSchema } from "@/lib/ecommerce/contracts";
+import { cartCountSchema, cartSchema, checkoutOptionsSchema, guestCartChangesSchema, orderGroupSchema, orderSchema, ordersSchema, paymentSchema, placeOrderSchema, placedOrderSchema, publicIdSchema, quoteInputSchema, quoteSchema, saveCartSchema, startPaymentSchema } from "@/lib/ecommerce/contracts";
 import { storefrontAuth } from "./storefront-auth";
 import { projectAssetSchema, projectSchema, projectsSchema, reviewProjectSchema, saveIdeaSchema, savedIdeaSchema, savedIdeasSchema } from "@/lib/ecommerce/contracts";
 import { storefrontLegal } from "./storefront-legal";
@@ -36,6 +36,21 @@ const operations = {
   verifyPayment: { method: "POST", path: (id?: string) => `/orders/${id}/payment-verify`, input: empty, output: paymentSchema },
 } as const;
 type Operation = keyof typeof operations;
+const guestOperations: readonly Operation[] = [
+  "cart", "saveCart", "checkoutOptions", "quote", "placeOrder", "order", "payment",
+  "paymentStatus", "verifyPayment", "reviewProject", "projectFile",
+];
+
+export function startGuestCheckout(request: Request) {
+  return commerceBoundary(async () => {
+    query(request);
+    parseInput(empty, await limitedJson(request, 128));
+    const { cookie } = await storefrontAuth.prepareGuestCommerce(request, true);
+    const response = commerceJson({});
+    if (cookie) response.headers.append("Set-Cookie", cookie);
+    return response;
+  });
+}
 
 const errors: Record<string, { status: number; message: string }> = {};
 function allow(status: number, message: string, codes: string[]) { for (const code of codes) errors[code] = { status, message }; }
@@ -101,14 +116,18 @@ async function measureCommercePhase<T>(
 }
 
 // Chiuso a operazioni nominate. Nessun URL, principal o header Atlas proviene dal browser.
-export async function handleCommerce(request: Request, operation: Operation, rawId?: string): Promise<Response> {
+export async function handleCommerce(request: Request, operation: Operation, rawId?: string, guest = false): Promise<Response> {
   return commerceBoundary(async () => {
+    if (guest && !guestOperations.includes(operation))
+      throw new CommerceServiceError(404, "NOT_FOUND", "Operazione non disponibile.");
     const specification: { method: "GET" | "PUT" | "POST"; path: (id?: string) => string; input: z.ZodType; output: z.ZodType } = operations[operation];
     if (request.method !== specification.method) throw new CommerceServiceError(405, "METHOD_NOT_ALLOWED", "Metodo non consentito.");
     const id = ["readQuote", "order", "payment", "paymentStatus", "verifyPayment", "reviewProject", "projectFile"].includes(operation) ? parseInput(publicIdSchema, rawId) : undefined;
     const parameters = query(request, operation === "orders" ? ["cursor", "group"] : operation === "projects" || operation === "ideas" ? ["cursor"] : operation === "projectFile" ? ["asset"] : []);
-    const body = specification.method === "GET" ? parameters : await limitedJson(request, 32768);
-    const parsed = specification.input.safeParse(body);
+    const guestCartWrite = guest && operation === "saveCart";
+    const body = specification.method === "GET" ? parameters
+      : await limitedJson(request, guestCartWrite ? 3 * 1024 * 1024 : 32768);
+    const parsed = (guestCartWrite ? guestCartChangesSchema : specification.input).safeParse(body);
     if (!parsed.success) throw new CommerceServiceError(400, "INVALID_INPUT", "Controlla i dati della richiesta.");
     const input = parsed.data as Record<string, unknown>;
     if (operation === "placeOrder") {
@@ -118,17 +137,25 @@ export async function handleCommerce(request: Request, operation: Operation, raw
       if (input.acceptedTermsVersion !== legal.checkoutTermsVersion)
         throw new CommerceServiceError(409, "TERMS_CHANGED", "Le condizioni di acquisto sono cambiate. Aggiorna il riepilogo.");
     }
+    if (guest && operation === "projectFile" && input.asset !== "preview")
+      throw new CommerceServiceError(404, "PROJECT_FILE_NOT_FOUND", "Il file non è disponibile.");
     const { origin, bypass } = connection();
     const path = `/api/ecommerce/internal${specification.path(id)}`;
-    const prepared = await measureCommercePhase(operation, "customer_session", () =>
-      storefrontAuth.prepareCommerceRequest(request, path, input));
+    const prepared = await measureCommercePhase(operation, "customer_session", async () => {
+      if (guest) {
+        const { token } = await storefrontAuth.prepareGuestCommerce(request);
+        return { payload: input, identityHeaders: { "X-Commerce-Guest": token } as Record<string, string> };
+      }
+      const account = await storefrontAuth.prepareCommerceRequest(request, path, input);
+      return { payload: account.payload, identityHeaders: { "X-Commerce-Assertion": account.assertion } as Record<string, string> };
+    });
     let token: string;
     try { token = await measureCommercePhase(operation, "oidc", () => getVercelOidcToken({ audience: origin })); if (!token) throw new Error(); }
     catch { throw new CommerceServiceError(503, "SERVICE_IDENTITY_UNAVAILABLE", "Il collegamento al servizio non è disponibile."); }
     let response: Response;
     try {
       response = await measureCommercePhase(operation, "atlas_request", () =>
-        fetch(new URL(path, origin), { method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(operation === "payment" || operation === "verifyPayment" ? 25000 : 15000), headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json", "X-Commerce-Assertion": prepared.assertion, ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) }, body: JSON.stringify(prepared.payload) }));
+        fetch(new URL(path, origin), { method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(guestCartWrite ? 40000 : operation === "payment" || operation === "verifyPayment" ? 25000 : 15000), headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json", ...prepared.identityHeaders, ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) }, body: JSON.stringify(prepared.payload) }));
     } catch (error) {
       if (operation === "verifyPayment") console.warn("storefront.ecommerce.payment_verification_unavailable", {
         errorName: error instanceof Error ? error.name : undefined,

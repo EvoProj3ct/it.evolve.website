@@ -6,6 +6,7 @@ import { personalizationInputSchema, publicIdSchema } from "./contracts";
 import { StorefrontError } from "./browser";
 
 const storageKey = "evolve:guest-cart-v1";
+const fallbackKey = "evolve:guest-cart-fallback";
 const lifetime = 86400000;
 const guestLine = z.object({
   id: publicIdSchema,
@@ -27,7 +28,15 @@ const listeners = new Set<() => void>();
 export function readGuestCart() {
   if (!lines) {
     try {
-      const saved = JSON.parse(window.sessionStorage.getItem(storageKey) ?? "[]");
+      let persistent: string | null = null;
+      let fallback: string | null = null;
+      let legacy: string | null = null;
+      try { persistent = window.localStorage.getItem(storageKey); } catch { /* Storage may be disabled. */ }
+      try {
+        fallback = window.sessionStorage.getItem(fallbackKey);
+        legacy = window.sessionStorage.getItem(storageKey);
+      } catch { /* Storage may be disabled. */ }
+      const saved = JSON.parse(fallback ?? persistent ?? legacy ?? "[]");
       const parsed = z.array(guestLine).max(98).safeParse(saved);
       lines = parsed.success ? parsed.data.filter(line => line.expiresAt > Date.now()) : empty;
     } catch {
@@ -39,18 +48,32 @@ export function readGuestCart() {
 
 function writeGuestCart(next: GuestCartLine[]) {
   lines = next;
+  const saved = next.length ? JSON.stringify(next) : null;
   try {
-    if (next.length) window.sessionStorage.setItem(storageKey, JSON.stringify(next));
-    else window.sessionStorage.removeItem(storageKey);
+    if (saved) window.localStorage.setItem(storageKey, saved);
+    else window.localStorage.removeItem(storageKey);
+    window.sessionStorage.removeItem(fallbackKey);
+    window.sessionStorage.removeItem(storageKey);
   } catch {
-    // The cart remains available during navigation when storage is blocked.
+    try { window.sessionStorage.setItem(fallbackKey, saved ?? "[]"); }
+    catch { /* Keep the cart in memory when storage is blocked. */ }
   }
   listeners.forEach(listener => listener());
 }
 
+function onStorage(event: StorageEvent) {
+  if (event.key !== storageKey) return;
+  lines = undefined;
+  listeners.forEach(listener => listener());
+}
+
 function subscribe(listener: () => void) {
+  if (!listeners.size) window.addEventListener("storage", onStorage);
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function useGuestCart() {
@@ -91,4 +114,9 @@ export function setGuestQuantity(id: string, quantity: number) {
 
 export function removeGuestLine(id: string) {
   writeGuestCart(readGuestCart().filter(item => item.id !== id));
+}
+
+export function removePurchasedGuestLines(purchased: readonly GuestCartLine[]) {
+  const quantities = new Map(purchased.map(item => [item.id, item.quantity]));
+  writeGuestCart(readGuestCart().filter(item => quantities.get(item.id) !== item.quantity));
 }

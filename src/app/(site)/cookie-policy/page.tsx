@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CookiePreferencesButton } from "@/components/legal/cookie-preferences-button";
 import { COOKIE_CATEGORIES, COOKIE_CONSENT_NAME } from "@/lib/legal/cookie-consent";
 import { E_DISK_VISIBLE } from "@/lib/ecommerce/product-visibility";
+import { shopLegalPath } from "@/lib/ecommerce/legal-documents";
 import styles from "@/components/legal/LegalPage.module.css";
 
 export const metadata: Metadata = {
@@ -54,6 +55,7 @@ export default function CookiePolicyPage() {
                 <div><dt>Finalità</dt><dd>Ricordare la tua scelta sui cookie</dd></div>
                 <div><dt>Durata</dt><dd>Circa 6 mesi</dd></div>
               </dl>
+              <p>Lo shop usa cookie tecnici per la sessione dell’account, la sicurezza delle richieste e il riepilogo degli acquisti come ospite. Il carrello ospite conserva nel browser gli articoli e le configurazioni selezionate per ritrovarli fino al checkout. Consulta anche l’<Link href={shopLegalPath("privacy-shop")} className={styles.inlineLink}>informativa privacy dello shop</Link>.</p>
               <p>Nel <Link href="/utils/laboratorio" className={styles.inlineLink}>Laboratorio esperimenti</Link>, il gioco del fantasmino salva nel browser la propria tabella di apprendimento e le statistiche tramite memoria locale (localStorage). Puoi cancellare questi progressi con “Azzera la memoria” nel gioco o eliminando i dati del sito dal browser.</p>
               {E_DISK_VISIBLE && <>
                 <p>In <Link href="/utils/e-disk" className={styles.inlineLink}>e-disk</Link>, la collezione di dischi viene conservata nella memoria locale del browser con la chiave <code>evolve-edisk-catalog-v1</code>. Comprende titoli, codici NFC e identificativi YouTube; non viene inviata a un server Evolve. Puoi esportare la collezione o cancellarla eliminando i dati del sito dal browser.</p>

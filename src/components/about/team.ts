@@ -25,6 +25,6 @@ export const team = [
     image: "/about/team/lucadeangelis.webp",
     position: "51% 40%",
     biography:
-      "Qui racconteremo il percorso di Luca, le sue esperienze e le idee con cui contribuisce a dare forma ai prossimi progetti.",
+      "Laureato magistrale in Economia e Management all’Università di Roma Tor Vergata, ha lavorato nella logistica, negli acquisti come Senior Buyer e nello sviluppo commerciale come Area Sales Manager. In Evolve sviluppa nuovi progetti con il team, unendo l’esperienza commerciale alla passione per la modellazione 3D, la stampa 3D e la robotica.",
   },
 ] as const;

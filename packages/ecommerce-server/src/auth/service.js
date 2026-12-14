@@ -57,7 +57,11 @@ export async function register(runtime, body, requestId) {
     "kind",
     "termsVersion",
     "privacyVersion",
+    "acceptedTerms",
+    "acknowledgedPrivacy",
   ]);
+  if (input.acceptedTerms !== true || input.acknowledgedPrivacy !== true)
+    authError(400, "LEGAL_ACKNOWLEDGMENT_REQUIRED", "Accetta le condizioni dell’account e conferma di aver letto l’informativa privacy.");
   const normalized = email(input.email),
     chosen = password(input.password, true),
     name = text(input.name, 200);

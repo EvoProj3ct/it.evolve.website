@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CookiePreferencesButton } from "@/components/legal/cookie-preferences-button";
 import { MenuGhost } from "@/components/MenuGhost";
+import { shopLegalPath } from "@/lib/ecommerce/legal-documents";
 import styles from "./Footer.module.css";
 
 const exploreLinks = [
@@ -17,7 +18,7 @@ const moreLinks = [
   { label: "Contatti", href: "/contact" },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ shopTermsPath }: { shopTermsPath?: string }) {
   return (
     <footer className={styles.footer} aria-label="Piè di pagina">
       <div className={styles.inner}>
@@ -51,7 +52,11 @@ export function SiteFooter() {
         <div className={styles.bottom}>
           <span>© {new Date().getFullYear()} Evolve</span>
           <div className={styles.legal}>
-            <Link href="/privacy">Privacy</Link>
+            <Link href={shopTermsPath ? shopLegalPath("privacy-shop") : "/privacy"}>{shopTermsPath ? "Privacy shop" : "Privacy"}</Link>
+            {shopTermsPath && <>
+              <Link href={shopTermsPath}>Condizioni di vendita</Link>
+              <Link href={shopLegalPath("condizioni-account")}>Condizioni dell’account</Link>
+            </>}
             <Link href="/cookie-policy">Cookie Policy</Link>
             <Link href="/sicurezza">Sicurezza</Link>
             <CookiePreferencesButton className={styles.legalButton} />
