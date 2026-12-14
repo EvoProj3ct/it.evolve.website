@@ -2,17 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { GhostMazeChristmas, christmasMazeLayout, createSanta, paintSanta, type ChristmasElements } from "./GhostMazeChristmas";
 import styles from "./GhostMazeHero.module.css";
+import { advanceMazeMover, distancesFrom, mazeMoverPoint, type MazeMover, type Point } from "./ghost-maze-motion";
 import { homepageGhostBody } from "./ghost-shape";
 
-type Point = { x: number; y: number };
 type Size = { width: number; height: number };
 type Maze = { nodes: Point[]; walls: [Point, Point][]; neighbors: number[][] };
-type GhostState = {
-  at: number;
-  next: number;
-  previous: number;
-  t: number;
+type GhostState = MazeMover & {
   speed: number;
   phase: "chase" | "returning" | "resting" | "respawning";
   phaseStarted: number;
@@ -218,19 +215,9 @@ function nearestNode(nodes: Point[], point: Point, candidates: number[]) {
   return nearest;
 }
 
-function distancesFrom(neighbors: number[][], target: number) {
-  const distances = Array(neighbors.length).fill(Infinity) as number[];
-  const queue = [target];
-  distances[target] = 0;
-  for (let cursor = 0; cursor < queue.length; cursor++) {
-    const current = queue[cursor];
-    for (const neighbor of neighbors[current]) {
-      if (distances[neighbor] !== Infinity) continue;
-      distances[neighbor] = distances[current] + 1;
-      queue.push(neighbor);
-    }
-  }
-  return distances;
+function puffGhost(ghost: GhostState, elapsed: number) {
+  ghost.phase = "returning";
+  ghost.phaseStarted = elapsed;
 }
 
 function Ghost({
@@ -271,7 +258,7 @@ function Ghost({
   );
 }
 
-export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "construction" } = {}) {
+export function GhostMazeHero({ variant = "home", christmas = false }: { variant?: "home" | "construction"; christmas?: boolean } = {}) {
   const construction = variant === "construction";
   const cellSize = construction ? WORK_MAZE_CELL_SIZE : MAZE_CELL_SIZE;
   const safeInset = construction ? 46 : GHOST_SAFE_INSET;
@@ -282,6 +269,7 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
   const ghostBodyRefs = useRef<(SVGPathElement | null)[]>([]);
   const ghostHatRefs = useRef<(SVGGElement | null)[]>([]);
   const ghostPupilRefs = useRef<(SVGGElement | null)[]>([]);
+  const christmasElements = useRef<ChristmasElements>({ lead: null, second: null, sleigh: null, reins: null, puff: null });
   const pointerRef = useRef({ x: 600, y: 440, active: false, lastMovedAt: 0 });
   const [size, setSize] = useState<Size>({ width: 1200, height: 720 });
   const initialLight = defaultLightPoint(size, construction);
@@ -299,6 +287,9 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
     const safe = new Set(safeGhostNodes);
     return maze.neighbors.map((links, index) => safe.has(index) ? links.filter((next) => safe.has(next)) : []);
   }, [maze, safeGhostNodes]);
+  const christmasLayout = useMemo(() => christmas && !construction
+    ? christmasMazeLayout(maze.nodes, safeGhostNeighbors, safeGhostNodes, homeNode, size.width, size.height)
+    : null, [christmas, construction, homeNode, maze, safeGhostNeighbors, safeGhostNodes, size]);
   const ghostStarts = useMemo(() => {
     if (construction) {
       return [
@@ -419,6 +410,7 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
       phaseStarted: 0,
       immuneUntil: 0,
     }));
+    const santa = christmasLayout ? createSanta(christmasLayout) : null;
     let frame = 0;
     let visible = false;
     let previousTime = 0;
@@ -447,6 +439,7 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
       previousTime = time;
       elapsed += delta;
       const pointer = pointerRef.current;
+      const activePointer = pointer.active && time - pointer.lastMovedAt < 160 ? pointer : null;
       const restX = defaultPoint.x;
       const restY = defaultPoint.y;
       const idleX = restX + Math.sin(elapsed * 0.43) * Math.min(construction ? 130 : 56, size.width * (construction ? 0.17 : 0.06));
@@ -492,42 +485,18 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
         if (ghost.phase !== "resting" && ghost.phase !== "respawning") {
           const returning = ghost.phase === "returning";
           const target = returning ? homeNode : nearestNode(maze.nodes, targets[index], safeGhostNodes);
-          let remaining = (returning ? 240 : ghost.speed) * delta;
-          while (remaining > 0) {
-            if (returning && ghost.at === homeNode && ghost.next === ghost.at) break;
-            if (ghost.next === ghost.at) ghost.next = chooseNext(ghost, target, index);
-            const from = maze.nodes[ghost.at];
-            const to = maze.nodes[ghost.next];
-            const length = Math.hypot(to.x - from.x, to.y - from.y);
-            if (!length) break;
-            const distanceLeft = (1 - ghost.t) * length;
-            if (remaining < distanceLeft) {
-              ghost.t += remaining / length;
-              remaining = 0;
-            } else {
-              remaining -= distanceLeft;
-              ghost.previous = ghost.at;
-              ghost.at = ghost.next;
-              ghost.next = ghost.at;
-              ghost.t = 0;
-            }
-          }
+          advanceMazeMover(ghost, maze.nodes, (returning ? 240 : ghost.speed) * delta,
+            () => returning && ghost.at === homeNode ? ghost.at : chooseNext(ghost, target, index));
         }
         const from = maze.nodes[ghost.at];
         const to = maze.nodes[ghost.next];
-        const ghostX = from.x + (to.x - from.x) * ghost.t;
-        const ghostY = from.y + (to.y - from.y) * ghost.t;
+        const { x: ghostX, y: ghostY } = mazeMoverPoint(ghost, maze.nodes);
 
         // Contact leaves just the two pixel eyes, which travel back through the corridors.
         const touchesGhost = construction
           ? Math.abs(ghostX - pointer.x) < 18 && pointer.y - ghostY > -27 && pointer.y - ghostY < 17
           : Math.hypot(ghostX - pointer.x, ghostY - pointer.y) < 19;
-        if (ghost.phase === "chase" && pointer.active && time - pointer.lastMovedAt < 160
-          && elapsed > ghost.immuneUntil
-          && touchesGhost) {
-          ghost.phase = "returning";
-          ghost.phaseStarted = elapsed;
-        }
+        if (ghost.phase === "chase" && activePointer && elapsed > ghost.immuneUntil && touchesGhost) puffGhost(ghost, elapsed);
         if (ghost.phase === "returning" && ghost.at === homeNode && ghost.next === ghost.at) {
           ghost.phase = "resting";
           ghost.phaseStarted = elapsed;
@@ -554,6 +523,10 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
         ghostPupilRefs.current[index]?.setAttribute("transform", `translate(${Math.sign(to.x - from.x)} ${Math.sign(to.y - from.y)})`);
         ghostRefs.current[index]?.setAttribute("transform", `translate(${ghostX.toFixed(1)} ${ghostY.toFixed(1)})`);
       });
+      if (santa && christmasLayout && !motionQuery.matches) {
+        paintSanta(santa, christmasLayout, christmasElements.current, ghosts, activePointer, delta, elapsed,
+          index => puffGhost(ghosts[index], elapsed));
+      }
       frame = visible ? window.requestAnimationFrame(paint) : 0;
     };
     const observer = new IntersectionObserver(([entry]) => {
@@ -571,7 +544,7 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
       observer.disconnect();
       window.cancelAnimationFrame(frame);
     };
-  }, [construction, ghostStarts, homeNode, maze, safeGhostNeighbors, safeGhostNodes, size]);
+  }, [christmasLayout, construction, ghostStarts, homeNode, maze, safeGhostNeighbors, safeGhostNodes, size]);
 
   return (
     <section
@@ -617,6 +590,7 @@ export function GhostMazeHero({ variant = "home" }: { variant?: "home" | "constr
             />
           </g>
         ))}
+        {christmasLayout && <GhostMazeChristmas key={`${size.width}-${size.height}`} layout={christmasLayout} elements={christmasElements} />}
       </svg>
 
       {construction ? (
