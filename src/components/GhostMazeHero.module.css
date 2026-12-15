@@ -69,6 +69,15 @@
   stroke-width: 1.5;
 }
 
+.christmasTrain[data-spuffed] {
+  animation: christmas-train-blink 600ms step-end infinite;
+}
+
+@keyframes christmas-train-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
 .constructionHero .mazeWalls line {
   stroke: #92d981;
   stroke-width: 2.5;
@@ -149,6 +158,24 @@
   letter-spacing: -0.072em;
   line-height: 1.06;
   text-wrap: balance;
+}
+
+.christmasWord {
+  white-space: nowrap;
+}
+
+.christmasLetter {
+  position: relative;
+}
+
+.christmasHat {
+  position: absolute;
+  bottom: 0.76em;
+  left: 47%;
+  width: 0.42em;
+  height: auto;
+  transform: translateX(-50%) rotate(-9deg);
+  pointer-events: none;
 }
 
 .titleAccent {
@@ -283,4 +310,5 @@
 @media (prefers-reduced-motion: reduce) {
   .primaryLink, .secondaryLink, .primaryLink::after, .primaryArrow, .secondaryLink::after, .secondaryArrow { transition: none; }
   .workDots span { animation: none; opacity: 1; }
+  .christmasTrain[data-spuffed] { animation: none; }
 }

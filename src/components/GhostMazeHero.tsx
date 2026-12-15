@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  GhostMazeChristmas, GhostMazeChristmasGate, christmasMazeLayout, christmasMazePrison, createSanta, paintSanta,
+  GhostMazeChristmas, GhostMazeChristmasGate, GhostMazeChristmasHat, christmasMazeLayout, christmasMazePrison, createSanta, paintSanta,
   type ChristmasElements,
 } from "./GhostMazeChristmas";
 import styles from "./GhostMazeHero.module.css";
@@ -67,7 +67,7 @@ function createMaze({ width, height }: Size, cellSize: number, safeInset: number
   }));
   const safe = nodes.map(({ x, y }) => x >= safeInset && x <= width - safeInset
     && y >= safeInset && y <= height - safeInset);
-  const christmasPrison = christmas ? christmasMazePrison(nodes, safe, cols, width) : null;
+  const christmasPrison = christmas ? christmasMazePrison(nodes, safe, cols) : null;
   const allowsPassage = (a: number, b: number) => {
     if (christmasPrison) {
       if (a === christmasPrison.node) return b === christmasPrison.entrance;
@@ -277,7 +277,7 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
   const ghostBodyRefs = useRef<(SVGPathElement | null)[]>([]);
   const ghostHatRefs = useRef<(SVGGElement | null)[]>([]);
   const ghostPupilRefs = useRef<(SVGGElement | null)[]>([]);
-  const christmasElements = useRef<ChristmasElements>({ lead: null, second: null, sleigh: null, reins: null, puff: null });
+  const christmasElements = useRef<ChristmasElements>({ train: null, lead: null, second: null, sleigh: null, reins: null, puff: null });
   const pointerRef = useRef({ x: 600, y: 440, active: false, lastMovedAt: 0 });
   const [size, setSize] = useState<Size>({ width: 1200, height: 720 });
   const maze = useMemo(() => createMaze(size, cellSize, safeInset, christmas && !construction),
@@ -598,7 +598,6 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
           {christmasLayout && <GhostMazeChristmasGate
             prison={maze.nodes[christmasLayout.prison]}
             corridorHalfWidth={cellSize / 4}
-            className={styles.christmasGate}
           />}
         </g>
       </svg>
@@ -625,7 +624,10 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
         </div>
       ) : <div className={styles.copy}>
         <h1 className={styles.title}>
-          Hardware, Software,<br />
+          Hardware,{" "}
+          {christmas ? <span className={styles.christmasWord}>
+            Softwar<span className={styles.christmasLetter}>e<GhostMazeChristmasHat /></span>,
+          </span> : "Software,"}<br />
           Formazione <span className={styles.titleAccent}>su Misura<span className={styles.period}>.</span></span>
         </h1>
         <p className={styles.description}>
