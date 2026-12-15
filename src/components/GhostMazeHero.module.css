@@ -55,12 +55,18 @@
   pointer-events: none;
 }
 
-.mazeWalls line {
+.mazeWalls line,
+.christmasGate {
   stroke: #72c94f;
   stroke-width: 2;
   stroke-linecap: square;
   opacity: 0.82;
   shape-rendering: crispEdges;
+}
+
+.christmasGate {
+  fill: none;
+  stroke-width: 1.5;
 }
 
 .constructionHero .mazeWalls line {

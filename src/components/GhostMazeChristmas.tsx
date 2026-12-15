@@ -8,6 +8,8 @@ type ChristmasLayout = {
   prison: number;
 };
 
+type ChristmasPrison = { node: number; entrance: number };
+
 type Santa = MazeMover & {
   phase: "chase" | "returning" | "resting";
   phaseStarted: number;
@@ -27,32 +29,46 @@ const SNOW = "#FCFDFB";
 const GOLD = "#E9B655";
 const SLEIGH_OFFSET = 34;
 
-export function christmasMazeLayout(nodes: Point[], allNeighbors: number[][], safeNodes: number[], ghostHome: number, width: number, height: number): ChristmasLayout | null {
+export function christmasMazePrison(nodes: Point[], visible: boolean[], cols: number, width: number): ChristmasPrison | null {
+  // Reserve a bottom-row cell with one entrance, so the maze draws the alcove walls itself.
+  let prison: ChristmasPrison | null = null;
+  let closest = Infinity;
+  for (let node = cols; node < nodes.length; node++) {
+    const entrance = node - cols;
+    if (!visible[node] || !visible[entrance] || visible[node + cols]) continue;
+    const distance = Math.abs(nodes[node].x - (width - 72));
+    if (distance < closest) {
+      closest = distance;
+      prison = { node, entrance };
+    }
+  }
+  return prison;
+}
+
+export function christmasMazeLayout(nodes: Point[], allNeighbors: number[][], safeNodes: number[], ghostHome: number, prison: number, width: number): ChristmasLayout | null {
   const ghostsHouse = new Set([ghostHome - 1, ghostHome, ghostHome + 1]);
   const neighbors = allNeighbors.map((links, index) => ghostsHouse.has(index) ? [] : links.filter(link => !ghostsHouse.has(link)));
-  const safe = safeNodes.filter(node => neighbors[node].length > 0);
-  if (safe.length < 2) return null;
-
-  const closest = (x: number, y: number, candidates: number[]) => candidates.reduce((best, node) => {
-    const distance = (index: number) => (nodes[index].x - x) ** 2 + (nodes[index].y - y) ** 2;
-    return distance(node) < distance(best) ? node : best;
-  });
-  const prison = closest(width * 0.12, height * 0.9, safe);
   const connected = distancesFrom(neighbors, prison);
-  const starts = safe.filter(node => connected[node] > 0 && Number.isFinite(connected[node]));
+  const starts = safeNodes.filter(node => connected[node] > 0 && Number.isFinite(connected[node]));
   if (!starts.length) return null;
-  const start = closest(width * 0.84, height * 0.79, starts);
+  const distanceToCorner = (node: number) => (nodes[node].x - Math.min(96, width * 0.15)) ** 2 + (nodes[node].y - 112) ** 2;
+  const start = starts.reduce((best, node) => distanceToCorner(node) < distanceToCorner(best) ? node : best);
   return { nodes, neighbors, start, prison };
 }
 
 export function createSanta(layout: ChristmasLayout): Santa {
+  const { start, nodes, neighbors } = layout;
+  const from = nodes[start];
+  const exits = neighbors[start];
+  const next = exits.find(node => nodes[node].x > from.x) ?? exits.find(node => nodes[node].y > from.y) ?? exits[0];
+  const length = Math.hypot(nodes[next].x - from.x, nodes[next].y - from.y);
   return {
-    at: layout.start, next: layout.start, previous: layout.neighbors[layout.start][0], t: 0,
+    at: start, next, previous: start, t: SLEIGH_OFFSET / length,
     phase: "chase", phaseStarted: 0, immuneUntil: 0, nextCatch: 0.7, puff: null,
   };
 }
 
-function trainPosition(santa: Santa, nodes: Point[]): Train {
+function trainPosition(santa: Santa, nodes: Point[], stretch = 1): Train {
   const from = nodes[santa.at];
   const previous = nodes[santa.previous] ?? from;
   const head = mazeMoverPoint(santa, nodes);
@@ -74,7 +90,7 @@ function trainPosition(santa: Santa, nodes: Point[]): Train {
       direction,
     };
   };
-  return [trail(0), trail(14), trail(SLEIGH_OFFSET)];
+  return [trail(0), trail(14 * stretch), trail(SLEIGH_OFFSET * stretch)];
 }
 
 function transformPart({ x, y, direction }: TrailPoint) {
@@ -82,11 +98,11 @@ function transformPart({ x, y, direction }: TrailPoint) {
   return `translate(${x.toFixed(1)} ${y.toFixed(1)}) ${facing}`.trim();
 }
 
-function reinPath(train: Train, turn: Point) {
+function reinPath(train: Train, turn: Point, stretch = 1) {
   const [lead, , sleigh] = train;
   const traveled = Math.hypot(lead.x - turn.x, lead.y - turn.y);
   // The sleigh is still in the previous corridor until the lead has cleared the turn.
-  const corner = traveled > 0 && traveled < SLEIGH_OFFSET ? ` L${turn.x} ${turn.y}` : "";
+  const corner = traveled > 0 && traveled < SLEIGH_OFFSET * stretch ? ` L${turn.x} ${turn.y}` : "";
   return `M${lead.x} ${lead.y}${corner} L${sleigh.x} ${sleigh.y}`;
 }
 
@@ -135,7 +151,8 @@ export function paintSanta(
     });
   }
 
-  const train = trainPosition(santa, nodes);
+  const stretch = santa.at === prison ? santa.t : returning && santa.next === prison ? 1 - santa.t : 1;
+  const train = trainPosition(santa, nodes, stretch);
   if (santa.phase === "chase") {
     const touched = pointer && elapsed >= santa.immuneUntil
       && train.find(point => Math.hypot(point.x - pointer.x, point.y - pointer.y) < 14);
@@ -159,15 +176,14 @@ export function paintSanta(
     santa.phaseStarted = elapsed;
   }
 
-  const resting = santa.phase === "resting";
-  const opacity = santa.phase === "returning" ? "0.48" : "1";
+  const opacity = santa.phase === "returning" ? 0.48 : 1;
   elements.lead?.setAttribute("transform", transformPart(train[0]));
   elements.second?.setAttribute("transform", transformPart(train[1]));
-  elements.sleigh?.setAttribute("transform", transformPart(resting ? { ...nodes[prison], direction: { x: 1, y: 0 } } : train[2]));
-  elements.sleigh?.setAttribute("opacity", opacity);
-  elements.reins?.setAttribute("d", reinPath(train, nodes[santa.at]));
+  elements.sleigh?.setAttribute("transform", `${transformPart(train[2])} scale(${0.82 + stretch * 0.18})`);
+  elements.sleigh?.setAttribute("opacity", opacity.toString());
+  elements.reins?.setAttribute("d", reinPath(train, nodes[santa.at], stretch));
   for (const element of [elements.lead, elements.second, elements.reins]) {
-    element?.setAttribute("opacity", resting ? "0" : opacity);
+    element?.setAttribute("opacity", (stretch * opacity).toString());
   }
 
   if (santa.puff) {
@@ -195,15 +211,9 @@ function Reindeer({ leader = false }: { leader?: boolean }) {
 }
 
 export function GhostMazeChristmas({ layout, elements }: { layout: ChristmasLayout; elements: RefObject<ChristmasElements> }) {
-  const prison = layout.nodes[layout.prison];
   const start = trainPosition(createSanta(layout), layout.nodes);
 
   return <g>
-    <g transform={`translate(${prison.x} ${prison.y})`}>
-      <rect x="-15" y="-15" width="30" height="30" rx="8" fill="#F2F5EF" stroke={PINE} strokeWidth="1.25" />
-      <path d="M-15-9H15M-15 9H15" stroke="#D8E3D8" strokeWidth="1" />
-      <path d="M-5-15h10m-5-3v6" stroke={GOLD} strokeWidth="1.8" strokeLinecap="round" />
-    </g>
     <path ref={node => { elements.current.reins = node; }} d={reinPath(start, layout.nodes[layout.start])} fill="none" stroke="#936544" strokeWidth="1.1" />
     <g ref={node => { elements.current.sleigh = node; }} transform={transformPart(start[2])}>
       <path d="M-12 6h19q3 0 4-2M-8 3l1 3M5 3l1 3" fill="none" stroke={GOLD} strokeWidth="1.8" strokeLinecap="round" />
@@ -219,12 +229,15 @@ export function GhostMazeChristmas({ layout, elements }: { layout: ChristmasLayo
     </g>
     <g ref={node => { elements.current.second = node; }} transform={transformPart(start[1])}><Reindeer /></g>
     <g ref={node => { elements.current.lead = node; }} transform={transformPart(start[0])}><Reindeer leader /></g>
-    <g transform={`translate(${prison.x} ${prison.y})`} fill="none" stroke={PINE} strokeWidth="1.15" opacity="0.75">
-      <path d="M-9-13v26m6-26v26m6-26v26m6-26v26" />
-    </g>
     <g ref={node => { elements.current.puff = node; }} opacity="0" fill="none" strokeLinecap="round">
       <circle r="9" stroke={SNOW} strokeWidth="4" />
       <path d="M-15-4l3 1M-10-12l2 3M2-16v3M13-9l-3 2M15 5l-3-1M7 14l-2-3M-8 14l2-3M-15 7l3-1" stroke={GOLD} strokeWidth="1.7" />
     </g>
+  </g>;
+}
+
+export function GhostMazeChristmasGate({ prison, corridorHalfWidth, className }: { prison: Point; corridorHalfWidth: number; className: string }) {
+  return <g className={className} transform={`translate(${prison.x} ${prison.y - corridorHalfWidth - 4})`}>
+    <path d={`M${-corridorHalfWidth} 0H${corridorHalfWidth}M-8-4v8m5-8v8m6-8v8m5-8v8`} />
   </g>;
 }

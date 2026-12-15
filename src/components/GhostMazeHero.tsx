@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GhostMazeChristmas, christmasMazeLayout, createSanta, paintSanta, type ChristmasElements } from "./GhostMazeChristmas";
+import {
+  GhostMazeChristmas, GhostMazeChristmasGate, christmasMazeLayout, christmasMazePrison, createSanta, paintSanta,
+  type ChristmasElements,
+} from "./GhostMazeChristmas";
 import styles from "./GhostMazeHero.module.css";
 import { advanceMazeMover, distancesFrom, mazeMoverPoint, type MazeMover, type Point } from "./ghost-maze-motion";
 import { homepageGhostBody } from "./ghost-shape";
 
 type Size = { width: number; height: number };
-type Maze = { nodes: Point[]; walls: [Point, Point][]; neighbors: number[][] };
+type Maze = { nodes: Point[]; walls: [Point, Point][]; neighbors: number[][]; christmasPrison?: number };
 type GhostState = MazeMover & {
   speed: number;
   phase: "chase" | "returning" | "resting" | "respawning";
@@ -53,12 +56,23 @@ function randomGenerator(seed: number) {
   };
 }
 
-function createMaze({ width, height }: Size, cellSize = MAZE_CELL_SIZE, safeInset = GHOST_SAFE_INSET): Maze {
+function createMaze({ width, height }: Size, cellSize: number, safeInset: number, christmas: boolean): Maze {
   const { cols, rows, originX, originY } = mazeDimensions({ width, height }, cellSize);
   const homeCenter = 2 * cols + cols - 3;
   const homeCells = new Set([homeCenter - 1, homeCenter, homeCenter + 1]);
   const homeEntrance = homeCenter + cols;
+  const nodes: Point[] = Array.from({ length: cols * rows }, (_, index) => ({
+    x: originX + (index % cols + 0.5) * cellSize,
+    y: originY + (Math.floor(index / cols) + 0.5) * cellSize,
+  }));
+  const safe = nodes.map(({ x, y }) => x >= safeInset && x <= width - safeInset
+    && y >= safeInset && y <= height - safeInset);
+  const christmasPrison = christmas ? christmasMazePrison(nodes, safe, cols, width) : null;
   const allowsPassage = (a: number, b: number) => {
+    if (christmasPrison) {
+      if (a === christmasPrison.node) return b === christmasPrison.entrance;
+      if (b === christmasPrison.node) return a === christmasPrison.entrance;
+    }
     const aIsHome = homeCells.has(a);
     const bIsHome = homeCells.has(b);
     if (!aIsHome && !bIsHome) return true;
@@ -66,10 +80,6 @@ function createMaze({ width, height }: Size, cellSize = MAZE_CELL_SIZE, safeInse
     return (a === homeCenter && b === homeEntrance)
       || (b === homeCenter && a === homeEntrance);
   };
-  const nodes: Point[] = Array.from({ length: cols * rows }, (_, index) => ({
-    x: originX + (index % cols + 0.5) * cellSize,
-    y: originY + (Math.floor(index / cols) + 0.5) * cellSize,
-  }));
   const candidates = nodes.map((_, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
@@ -115,8 +125,6 @@ function createMaze({ width, height }: Size, cellSize = MAZE_CELL_SIZE, safeInse
 
   // Connect the on-screen corridors before the wall outlines are traced.
   // Ghosts can then stay inside visible cells without crossing a drawn wall.
-  const safe = nodes.map(({ x, y }) => x >= safeInset && x <= width - safeInset
-    && y >= safeInset && y <= height - safeInset);
   const parent = nodes.map((_, index) => index);
   const root = (index: number): number => {
     let current = index;
@@ -198,7 +206,7 @@ function createMaze({ width, height }: Size, cellSize = MAZE_CELL_SIZE, safeInse
       }
     }
   }
-  return { nodes, walls, neighbors };
+  return { nodes, walls, neighbors, christmasPrison: christmasPrison?.node };
 }
 
 function nearestNode(nodes: Point[], point: Point, candidates: number[]) {
@@ -272,24 +280,31 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
   const christmasElements = useRef<ChristmasElements>({ lead: null, second: null, sleigh: null, reins: null, puff: null });
   const pointerRef = useRef({ x: 600, y: 440, active: false, lastMovedAt: 0 });
   const [size, setSize] = useState<Size>({ width: 1200, height: 720 });
-  const initialLight = defaultLightPoint(size, construction);
-  const maze = useMemo(() => createMaze(size, cellSize, safeInset), [size, cellSize, safeInset]);
+  const maze = useMemo(() => createMaze(size, cellSize, safeInset, christmas && !construction),
+    [size, cellSize, safeInset, christmas, construction]);
   const homeNode = useMemo(() => {
     const { cols } = mazeDimensions(size, cellSize);
     return 2 * cols + cols - 3;
   }, [size, cellSize]);
-  const safeGhostNodes = useMemo(() => maze.nodes.reduce<number[]>((safe, point, index) => {
+  const safeNodes = useMemo(() => maze.nodes.reduce<number[]>((safe, point, index) => {
     if (point.x >= safeInset && point.x <= size.width - safeInset
       && point.y >= safeInset && point.y <= size.height - safeInset) safe.push(index);
     return safe;
   }, []), [maze, size, safeInset]);
-  const safeGhostNeighbors = useMemo(() => {
-    const safe = new Set(safeGhostNodes);
+  const safeNeighbors = useMemo(() => {
+    const safe = new Set(safeNodes);
     return maze.neighbors.map((links, index) => safe.has(index) ? links.filter((next) => safe.has(next)) : []);
-  }, [maze, safeGhostNodes]);
-  const christmasLayout = useMemo(() => christmas && !construction
-    ? christmasMazeLayout(maze.nodes, safeGhostNeighbors, safeGhostNodes, homeNode, size.width, size.height)
-    : null, [christmas, construction, homeNode, maze, safeGhostNeighbors, safeGhostNodes, size]);
+  }, [maze, safeNodes]);
+  const prisonNode = maze.christmasPrison;
+  const safeGhostNodes = useMemo(() => prisonNode === undefined ? safeNodes : safeNodes.filter(node => node !== prisonNode), [prisonNode, safeNodes]);
+  const safeGhostNeighbors = useMemo(() => prisonNode === undefined ? safeNeighbors : safeNeighbors.map((links, index) =>
+    index === prisonNode ? [] : links.filter(next => next !== prisonNode)), [prisonNode, safeNeighbors]);
+  const christmasLayout = useMemo(() => prisonNode === undefined
+    ? null
+    : christmasMazeLayout(maze.nodes, safeNeighbors, safeGhostNodes, homeNode, prisonNode, size.width),
+    [homeNode, maze, prisonNode, safeGhostNodes, safeNeighbors, size.width]);
+  const christmasStart = christmasLayout ? maze.nodes[christmasLayout.start] : null;
+  const initialLight = christmasStart ?? defaultLightPoint(size, construction);
   const ghostStarts = useMemo(() => {
     if (construction) {
       return [
@@ -411,13 +426,16 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
       immuneUntil: 0,
     }));
     const santa = christmasLayout ? createSanta(christmasLayout) : null;
+    const intro = santa ? document.querySelector("[data-intro-loader]") : null;
     let frame = 0;
     let visible = false;
     let previousTime = 0;
     let elapsed = 0;
+    let christmasElapsed = 0;
     const defaultPoint = defaultLightPoint(size, construction);
-    let x = defaultPoint.x;
-    let y = defaultPoint.y;
+    const openingPoint = christmasStart ?? defaultPoint;
+    let x = openingPoint.x;
+    let y = openingPoint.y;
     let lagX = x;
     let lagY = y;
 
@@ -440,8 +458,11 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
       elapsed += delta;
       const pointer = pointerRef.current;
       const activePointer = pointer.active && time - pointer.lastMovedAt < 160 ? pointer : null;
-      const restX = defaultPoint.x;
-      const restY = defaultPoint.y;
+      const santaCanMove = !intro?.isConnected && !motionQuery.matches;
+      if (santa && santaCanMove) christmasElapsed += delta;
+      const entryLight = santa ? Math.max(0, 1 - christmasElapsed / 1.8) : 0;
+      const restX = defaultPoint.x + (openingPoint.x - defaultPoint.x) * entryLight;
+      const restY = defaultPoint.y + (openingPoint.y - defaultPoint.y) * entryLight;
       const idleX = restX + Math.sin(elapsed * 0.43) * Math.min(construction ? 130 : 56, size.width * (construction ? 0.17 : 0.06));
       const idleY = restY + Math.sin(elapsed * 0.37) * (construction ? 58 : 20);
       const targetX = motionQuery.matches ? restX : pointer.active ? pointer.x : idleX;
@@ -523,7 +544,7 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
         ghostPupilRefs.current[index]?.setAttribute("transform", `translate(${Math.sign(to.x - from.x)} ${Math.sign(to.y - from.y)})`);
         ghostRefs.current[index]?.setAttribute("transform", `translate(${ghostX.toFixed(1)} ${ghostY.toFixed(1)})`);
       });
-      if (santa && christmasLayout && !motionQuery.matches) {
+      if (santa && christmasLayout && santaCanMove) {
         paintSanta(santa, christmasLayout, christmasElements.current, ghosts, activePointer, delta, elapsed,
           index => puffGhost(ghosts[index], elapsed));
       }
@@ -544,7 +565,7 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
       observer.disconnect();
       window.cancelAnimationFrame(frame);
     };
-  }, [christmasLayout, construction, ghostStarts, homeNode, maze, safeGhostNeighbors, safeGhostNodes, size]);
+  }, [christmasLayout, christmasStart, construction, ghostStarts, homeNode, maze, safeGhostNeighbors, safeGhostNodes, size]);
 
   return (
     <section
@@ -574,6 +595,11 @@ export function GhostMazeHero({ variant = "home", christmas = false }: { variant
           {maze.walls.map(([from, to], index) => (
             <line key={index} x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
           ))}
+          {christmasLayout && <GhostMazeChristmasGate
+            prison={maze.nodes[christmasLayout.prison]}
+            corridorHalfWidth={cellSize / 4}
+            className={styles.christmasGate}
+          />}
         </g>
       </svg>
 
