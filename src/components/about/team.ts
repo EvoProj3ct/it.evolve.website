@@ -1,4 +1,3 @@
-// Descrizioni provvisorie: sostituire questi testi quando le biografie saranno disponibili.
 export const team = [
   {
     id: "luca-marinelli",
@@ -7,7 +6,7 @@ export const team = [
     image: "/about/team/lucamarinelli.webp",
     position: "53% 41%",
     biography:
-      "Qui racconteremo il percorso di Luca, le sue competenze e il suo modo di trasformare un’intuizione in qualcosa di concreto.",
+      "Architetto software e fondatore di Evolve, ha progettato sistemi blockchain e infrastrutture per l’analisi di dati su larga scala. In Evolve sviluppa software su misura, integra sistemi esistenti e automatizza processi con modelli di intelligenza artificiale eseguiti in locale. Cura anche la formazione sull’IA generativa per imprese e professionisti.",
   },
   {
     id: "emanuele-ienna",
