@@ -157,6 +157,8 @@
 .status[data-status="success"] { color: #285535; }
 .status[data-status="error"] { color: #8e3630; }
 
+.confirmationPigeon { width: 96px; height: 104px; }
+
 .directEmail {
   display: flex;
   align-items: center;

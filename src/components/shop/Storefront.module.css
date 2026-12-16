@@ -283,40 +283,7 @@
   font-weight: 600;
 }
 .paymentSuccess svg { flex: none; }
-.paymentOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 105;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: #182c2033;
-  pointer-events: none;
-}
-.paymentOverlayCard {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: min(100%, 34rem);
-  padding: clamp(20px, 5vw, 40px);
-  border: 1px solid #c2d6ba;
-  border-radius: 24px;
-  background: #f8fcf5;
-  box-shadow: 0 18px 70px #142e2628;
-  color: #193821;
-  text-align: center;
-}
-.paymentOverlayCard > div { width: 100%; }
-.paymentOverlayCard strong { font-size: clamp(1.65rem, 4.2vw, 2.6rem); font-weight: 500; letter-spacing: -.045em; line-height: 1.06; }
 .paymentGhost { width: 76px; height: 76px; }
-.paymentOverlay[data-confirmed="true"] { animation: payment-confirmation 5s ease both; }
-@keyframes payment-confirmation {
-  0%, 100% { opacity: 0; }
-  6%, 86% { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .paymentOverlay[data-confirmed="true"] { animation: none; }
-}
 .moneyPair { display: grid; gap: 13px; margin: 23px 0; }
 .moneyPair > span { display: flex; justify-content: space-between; gap: 20px; color: #95a585; font-size: 11px; }
 .moneyPair strong { color: #5d7a49; font-weight: 400; }

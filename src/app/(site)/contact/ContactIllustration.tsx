@@ -18,6 +18,23 @@ export function ContactIllustration() {
         <path d="M0 4h4v1H0z" fill="#963833" />
       </g>
 
+      <CarrierPigeon />
+      <path d="M311 134h18m-24 11h13m172 4h24m-12 12h14" stroke="#b3c9b0" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ContactPigeonIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="337 119 185 215" fill="none" aria-hidden="true" focusable="false">
+      <CarrierPigeon />
+    </svg>
+  );
+}
+
+function CarrierPigeon() {
+  return (
+    <g>
       <g stroke="#31463e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M443 202c20-5 41-9 64-7-5 6-14 10-23 13l28 2c-7 9-24 15-35 15l21 8c-15 9-40 7-63-4Z" fill="#718079" />
         <path d="m414 259-3 24m0 0-9 4m9-4 9 2m18-27-1 18 10 5m-10-5-7 5" stroke="#9b534c" strokeWidth="3.5" />
@@ -40,7 +57,6 @@ export function ContactIllustration() {
         <path d="M16-15v36" stroke="#ad4f4b" strokeWidth="2" />
         <path d="M16-15c-10-2-11-8-5-7 2 0 4 4 5 7 2-3 6-7 9-5 5 4-4 5-9 5Z" stroke="#ad4f4b" strokeWidth="1.8" strokeLinejoin="round" />
       </g>
-      <path d="M311 134h18m-24 11h13m172 4h24m-12 12h14" stroke="#b3c9b0" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
+    </g>
   );
 }

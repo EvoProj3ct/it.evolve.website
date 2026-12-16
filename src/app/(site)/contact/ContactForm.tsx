@@ -3,7 +3,9 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { FeedbackOverlay } from "@/components/FeedbackOverlay";
 import { sendContactMessage } from "./actions";
+import { ContactPigeonIcon } from "./ContactIllustration";
 import styles from "./contact.module.css";
 
 export function ContactForm() {
@@ -42,9 +44,15 @@ export function ContactForm() {
           <ArrowUpRight size={18} aria-hidden="true" />
         </button>
       </form>
-      <div aria-live="polite" aria-atomic="true" className={styles.status} data-status={state.status}>
-        {state.message}
+      <div aria-live="polite" aria-atomic="true" className={styles.status} data-status={pending ? undefined : state.status}>
+        {!pending && state.message}
       </div>
+      {!pending && state.status === "success" && (
+        <FeedbackOverlay key={state.attempt} confirmed visualOnly>
+          <ContactPigeonIcon className={styles.confirmationPigeon} />
+          <strong>Messaggio inviato</strong>
+        </FeedbackOverlay>
+      )}
     </>
   );
 }
