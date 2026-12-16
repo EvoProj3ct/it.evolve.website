@@ -16,7 +16,7 @@ export const team = [
     image: "/about/team/emanueleienna.webp",
     position: "48% 40%",
     biography:
-      "Qui racconteremo il percorso di Emanuele, le sue passioni e il punto di vista che porta ogni giorno dentro Evolve.",
+      "Sviluppatore software, consulente IT e cofondatore di Evolve, si occupa di soluzioni digitali, intelligenza artificiale e automazione dei processi aziendali. Unisce competenze tecniche e visione strategica per sviluppare strumenti efficienti e sostenibili per persone e imprese, con particolare attenzione alla sicurezza informatica e alla tutela della privacy.",
   },
   {
     id: "luca-de-angelis",
