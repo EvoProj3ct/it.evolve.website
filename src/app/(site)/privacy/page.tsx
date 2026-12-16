@@ -14,6 +14,7 @@ const sections = [
   { id: "finalita", label: "Finalità e basi giuridiche" },
   { id: "conservazione", label: "Conservazione e destinatari" },
   { id: "diritti", label: "I tuoi diritti" },
+  { id: "contatti", label: "Modulo di contatto" },
   { id: "cookie", label: "Cookie" },
 ];
 
@@ -26,7 +27,7 @@ export default function PrivacyPage() {
             <p className={styles.eyebrow}>INFORMATIVA GENERALE</p>
             <h1>Privacy Policy<span>.</span></h1>
             <p className={styles.introduction}>Questa informativa descrive in modo generale come la webapp Evolve tratta i dati raccolti tramite navigazione e form.</p>
-            <p className={styles.updated}>Ultimo aggiornamento <time dateTime="2026-06-18">18 giugno 2026</time></p>
+            <p className={styles.updated}>Ultimo aggiornamento <time dateTime="2026-12-16">16 dicembre 2026</time></p>
           </div>
           <aside className={styles.summary} aria-labelledby="privacy-contact-title">
             <svg className={styles.summaryIcon} width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="4" y="7" width="24" height="18" rx="3" stroke="currentColor" strokeWidth="1.25" /><path d="m5 9 11 9L27 9" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" /></svg>
@@ -85,8 +86,16 @@ export default function PrivacyPage() {
               <p>Puoi richiedere accesso, rettifica, cancellazione, limitazione, opposizione e portabilità nei casi previsti. Puoi inoltre revocare i consensi facoltativi senza pregiudicare la liceità del trattamento precedente.</p>
             </section>
 
+            <section id="contatti" className={styles.section} aria-labelledby="privacy-contact-form-title">
+              <p className={styles.sectionNumber}>07 / CONTATTI</p>
+              <h2 id="privacy-contact-form-title">Modulo di contatto.</h2>
+              <p>Evolve Srls usa il nome, l’indirizzo email, il messaggio e l’eventuale nome dell’azienda per gestire la tua richiesta. Nome, email e messaggio sono necessari per usare il modulo. L’indirizzo IP viene trattato anche per limitare gli invii automatici e proteggere il servizio.</p>
+              <p>La base giuridica è l’esecuzione di un contratto o di misure precontrattuali che hai richiesto, per esempio per assistenza su un ordine o per un preventivo. Per le richieste generiche e la prevenzione degli abusi, Evolve si basa sul proprio legittimo interesse a gestire la corrispondenza e a proteggere il servizio.</p>
+              <p>Il messaggio viene inoltrato tramite Resend alla casella aziendale. I fornitori di hosting, invio e posta elettronica trattano i dati per consentire il recapito. Evolve conserva la corrispondenza per il tempo necessario a gestire la richiesta e, quando applicabile, per gli obblighi di legge o per tutelare i propri diritti. Puoi contattare il <a className={styles.inlineLink} href="#titolare">titolare del trattamento</a> per esercitare i tuoi <a className={styles.inlineLink} href="#diritti">diritti</a> o chiedere informazioni sulle garanzie per eventuali trasferimenti internazionali. Puoi anche presentare un reclamo al <a className={styles.inlineLink} href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>.</p>
+            </section>
+
             <section id="cookie" className={`${styles.section} ${styles.preferences}`} aria-labelledby="privacy-cookie-title">
-              <p className={styles.sectionNumber}>07 / COOKIE</p>
+              <p className={styles.sectionNumber}>08 / COOKIE</p>
               <h2 id="privacy-cookie-title">Cookie.</h2>
               <p>La gestione dei cookie è descritta nella <Link href="/cookie-policy" className={styles.inlineLink}>Cookie Policy</Link>.</p>
               <Link href="/cookie-policy" className={styles.preferencesButton}>Leggi la Cookie Policy</Link>
